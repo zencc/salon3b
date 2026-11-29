@@ -1477,9 +1477,11 @@ window.addEventListener('error', e => {
     return g;
   }
   // Grove sofa as three modules side by side: köşe sol 95 + ara 81 + köşe sağ 95 = 271 cm
-  function groveSofa(f) {
-    const g = new THREE.Group();
-    [['sol', -0.88], ['ara', 0], ['sag', 0.88]].forEach(([k, x]) => { const m = groveModule(k, f); m.position.x = x; g.add(m); });
+  // kinds: the modules from left to right; köşe sol + köşe sağ alone make the 2'li kanepe (190 cm)
+  function groveSofa(f, kinds = ['sol', 'ara', 'sag']) {
+    const g = new THREE.Group(), wOf = k => k === 'ara' ? 0.81 : 0.95, W = kinds.reduce((a, k) => a + wOf(k), 0);
+    let x = -W / 2;
+    kinds.forEach(k => { const m = groveModule(k, f); m.position.x = x + wOf(k) / 2; x += wOf(k); g.add(m); });
     return g;
   }
   // Grove berjer 100 × 100 × 89,5: armless, 85 × 85 seat at 43 cm, upholstered back with a lumbar cushion, black wooden legs
@@ -1603,6 +1605,116 @@ window.addEventListener('error', e => {
     return g;
   }
 
+  // ---- Soffice yemek odası (kelebek.com, safir meşe; upholstery pamuk dokulu krem) ----
+  // A shape in plan (shape x = world x, shape y = world z) extruded upwards by h, bottom at y.
+  function prism(sh, h, m, y = 0, opts = {}) {
+    const geo = new THREE.ExtrudeGeometry(sh, Object.assign({ depth: h, bevelEnabled: false, curveSegments: 20 }, opts));
+    geo.rotateX(Math.PI / 2); geo.translate(0, h, 0);
+    const mesh = new THREE.Mesh(geo, m); mesh.position.y = y; return shade(mesh);
+  }
+  // Reeds along a straight front (x0 → x1 at z) and round a rounded corner (centre cx, cz, radius R, angles a0 → a1; 0 = front, π/2 = right)
+  function reedRun(g, x0, x1, z, h, y) { const n = Math.max(1, Math.round((x1 - x0) / 0.028)); for (let i = 0; i < n; i++) reed(g, x0 + (x1 - x0) / n * (i + 0.5), z, 0, h, y); }
+  function reedArc(g, cx, cz, R, a0, a1, h, y) { const n = Math.max(1, Math.round(Math.abs(a1 - a0) * R / 0.028)); for (let i = 0; i < n; i++) { const f = a0 + (a1 - a0) * (i + 0.5) / n; reed(g, cx + R * Math.sin(f), cz + R * Math.cos(f), f, h, y); } }
+  // Konsol 188,5 × 49,5 × 74,5: four fluted doors across the front, reeds wrapping both rounded ends, two black handles in the middle, 25 mm top
+  function sofficeKonsol() {
+    const g = new THREE.Group(), W = 1.885, D = 0.495, H = 0.745, legH = 0.15, tt = 0.025, R = 0.12, zf = D / 2, y0 = legH, bodyH = H - tt - legH;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.024, 0.018, legH, sofOak, sx * (W / 2 - 0.13), 0, sz * (D / 2 - 0.1)));
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, zf, R, 'lr', bodyH, sofOak, y0));
+    const hy = bodyH - 0.016, yy = y0 + 0.008;
+    reedRun(g, -W / 2 + R, W / 2 - R, zf, hy, yy);
+    reedArc(g, W / 2 - R, zf - R, R, 0, Math.PI / 2, hy, yy);
+    reedArc(g, -W / 2 + R, zf - R, R, 0, -Math.PI / 2, hy, yy);
+    [-W / 4, 0, W / 4].forEach(x => g.add(box(0.004, hy, 0.004, sofOakDark, x, yy, zf + 0.011)));       // door joints
+    for (const s of [-1, 1]) g.add(box(0.012, 0.11, 0.014, mat.dark, s * 0.03, H - tt - 0.17, zf + 0.012));
+    g.add(sofPlan(-W / 2 - 0.006, W / 2 + 0.006, -D / 2, zf + 0.008, R + 0.008, 'lr', tt, sofOak, H - tt));
+    return g;
+  }
+  // Dresuar / makyaj masası 105 × 37,5 × 78,9: a fluted drawer with rounded front corners under a 25 mm top, four round legs, slatted shelf below
+  function sofficeDresuar() {
+    const g = new THREE.Group(), W = 1.05, D = 0.375, H = 0.789, tt = 0.025, R = 0.08, zf = D / 2, dh = 0.15, y0 = H - tt - dh;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.02, 0.02, y0, sofOak, sx * (W / 2 - 0.06), 0, sz * (D / 2 - 0.05)));
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, zf, R, 'lr', dh, sofOak, y0));
+    reedRun(g, -W / 2 + R, W / 2 - R, zf, dh - 0.012, y0 + 0.006);
+    reedArc(g, W / 2 - R, zf - R, R, 0, Math.PI / 2, dh - 0.012, y0 + 0.006);
+    reedArc(g, -W / 2 + R, zf - R, R, 0, -Math.PI / 2, dh - 0.012, y0 + 0.006);
+    g.add(box(0.06, 0.012, 0.014, mat.dark, 0, y0 + dh - 0.04, zf + 0.012));
+    g.add(sofPlan(-W / 2 - 0.005, W / 2 + 0.005, -D / 2, zf + 0.006, R + 0.006, 'lr', tt, sofOak, H - tt));
+    for (const s of [-1, 1]) g.add(box(W - 0.1, 0.03, 0.025, sofOak, 0, 0.1, s * (D / 2 - 0.05)));    // shelf rails
+    for (let i = 0; i < 7; i++) g.add(box(W - 0.13, 0.015, 0.03, sofOak, 0, 0.13, -D / 2 + 0.07 + i * (D - 0.14) / 6));
+    return g;
+  }
+  // Sabit masa 200 × 100 × 73,9: oval (racetrack) 25 mm top, marble (Marmo mermer) on an oak board or plain oak; two thick oak slab legs
+  // with rounded ends, inset from the table ends and joined by a beam under the top
+  function sofficeMasa(marbleTop) {
+    const g = new THREE.Group(), H = 0.739, tt = 0.025;
+    const plate = (w, d, th, m, y) => { const geo = new THREE.ExtrudeGeometry(stadium(d, w), { depth: th, bevelEnabled: false, curveSegments: 40 }); geo.rotateZ(Math.PI / 2).rotateX(-Math.PI / 2); const p = new THREE.Mesh(geo, m); p.position.y = y; return shade(p); };
+    let under = H - tt;
+    if (marbleTop) { g.add(plate(2.0, 1.0, tt, marble, H - tt)); g.add(plate(1.96, 0.96, 0.018, sofOak, H - tt - 0.018)); under -= 0.018; }
+    else g.add(plate(2.0, 1.0, tt, sofOak, H - tt));
+    for (const sx of [-1, 1]) { const leg = prism(stadium(0.12, 0.64), under, sofOak); leg.position.x = sx * 0.6; g.add(leg); }
+    g.add(box(1.08, 0.14, 0.05, sofOak, 0, under - 0.14, 0));
+    return g;
+  }
+  // Sandalye 51 × 58,2 × 83,5: one upholstered shell (seat at 48 cm, rounded back wrapping to the sides) on four splayed oak legs (41,5 cm)
+  function sofficeSandalye(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.415;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const l = cyl(0.016, 0.012, legH, sofOak, sx * 0.19, 0, sz * 0.19); l.rotation.set(sz * -0.06, 0, sx * 0.06); g.add(l);
+    });
+    g.add(rbox(0.5, 0.075, 0.47, 0.03, mat.fabric2, 0, legH - 0.01, 0.04));
+    const r1 = 0.2, r2 = 0.255, a0 = -Math.PI / 2 - 1.95, a1 = -Math.PI / 2 + 1.95, sh = new THREE.Shape();
+    sh.absarc(0, 0, r2, a0, a1, false); sh.lineTo(r1 * Math.cos(a1), r1 * Math.sin(a1)); sh.absarc(0, 0, r1, a1, a0, true); sh.closePath();
+    const back = prism(sh, 0.37, mat.fabric, legH + 0.03, { bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 });
+    back.position.z = 0.02; g.add(back);
+    return g;
+  }
+  // Kollu sandalye 69 × 59 × 68: a round bolster (Ø 15) wrapping round the back and arms at 60 cm, seat cushion at 44 cm,
+  // light oak frame: four square legs up to the bolster and rails under the seat
+  function sofficeKollu(f) {
+    const mat = withFabric(f), g = new THREE.Group(), xa = 0.27, zb = -0.13, zfr = 0.22, yb = 0.605;
+    [[-xa, zfr - 0.03], [xa, zfr - 0.03], [-xa, -0.2], [xa, -0.2]].forEach(([x, z]) => g.add(box(0.036, yb - 0.04, 0.036, sofOak, x, 0, z)));
+    for (const s of [-1, 1]) g.add(box(0.03, 0.035, 0.42, sofOak, s * xa, 0.3, 0.005));
+    for (const z of [zfr - 0.03, -0.2]) g.add(box(2 * xa, 0.035, 0.03, sofOak, 0, 0.3, z));
+    g.add(rbox(0.6, 0.1, 0.5, 0.04, mat.fabric2, 0, 0.34, 0.02));
+    const pts = [];
+    for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(-xa, yb, zfr - (zfr - zb) * i / 6));
+    for (let i = 1; i < 16; i++) { const a = Math.PI * i / 16; pts.push(new THREE.Vector3(-xa * Math.cos(a), yb, zb - xa * Math.sin(a))); }
+    for (let i = 0; i <= 6; i++) pts.push(new THREE.Vector3(xa, yb, zb + (zfr - zb) * i / 6));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.075, 16, false), mat.fabric); g.add(shade(tube));
+    for (const s of [-1, 1]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), mat.fabric); cap.position.set(s * xa, yb, zfr); g.add(shade(cap)); }
+    return g;
+  }
+  // Bench - puf 112 × 50 × 48: rounded cushion on an oak base with arched cut-outs in its front, back and end panels
+  function sofficeBench(f) {
+    const mat = withFabric(f), g = new THREE.Group(), hb = 0.39, t = 0.025;
+    const arched = (w, h, foot) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(-w / 2, h); sh.lineTo(w / 2, h); sh.lineTo(w / 2, 0); sh.lineTo(w / 2 - foot, 0); sh.absellipse(0, 0, w / 2 - foot, h * 0.6, 0, Math.PI, false); sh.lineTo(-w / 2, 0); return sh; };
+    for (const s of [-1, 1]) {
+      const p = new THREE.Mesh(new THREE.ExtrudeGeometry(arched(1.0, hb, 0.09), { depth: t, bevelEnabled: false, curveSegments: 24 }), sofOak);
+      p.position.set(0, 0, s * 0.2 - t / 2); g.add(shade(p));
+      const e = new THREE.Mesh(new THREE.ExtrudeGeometry(arched(0.4, hb, 0.07), { depth: t, bevelEnabled: false, curveSegments: 24 }), sofOak);
+      e.rotation.y = Math.PI / 2; e.position.set(s * 0.5 - t / 2, 0, 0); g.add(shade(e));
+    }
+    g.add(box(1.02, 0.02, 0.42, sofOak, 0, hb - 0.02, 0));
+    g.add(rbox(1.12, 0.1, 0.5, 0.045, mat.fabric, 0, hb - 0.01, 0));
+    return g;
+  }
+  // Merdiven - askılık: 160 cm tall, 30 cm wide at the top and 68,4 at the foot, 4 cm deep, leaning on the wall with its foot 30 cm out
+  function sofficeMerdiven() {
+    const g = new THREE.Group(), L = 1.6, wb = 0.342, wt = 0.15, lean = Math.asin(0.28 / L), lad = new THREE.Group();
+    const tilt = Math.atan((wb - wt) / L);
+    for (const s of [-1, 1]) { const r = box(0.035, L, 0.04, sofOak, 0, -L / 2, 0); const p = new THREE.Group(); p.add(r); p.position.set(s * (wb + wt) / 2, L / 2, 0); p.rotation.z = s * tilt; lad.add(p); }
+    [0.28, 0.58, 0.88, 1.18, 1.45].forEach(y => { const w = 2 * (wb - (wb - wt) * y / L); lad.add(cyl(0.013, 0.013, w - 0.03, sofOak, 0, 0, 0)); const c = lad.children[lad.children.length - 1]; c.rotation.z = Math.PI / 2; c.position.set(0, y, 0); });
+    lad.position.z = 0.14; lad.rotation.x = -lean; g.add(lad);
+    return g;
+  }
+  // Soffice ayna Ø 56: round mirror in a 3 cm oak frame, hung with its centre at 1,35 m (over the konsol)
+  function sofficeAyna() {
+    const g = new THREE.Group(), y = 1.35;
+    const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 64), sofOak); frame.rotation.x = Math.PI / 2; frame.position.set(0, y, 0); g.add(shade(frame));
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.004, 64), mirrorMat); glass.rotation.x = Math.PI / 2; glass.position.set(0, y, 0.016); g.add(glass);
+    return g;
+  }
+
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -1639,6 +1751,7 @@ window.addEventListener('error', e => {
     chair: { name: 'Sandalye', dims: '48,5 × 63 × 84,5 cm', w: 0.485, d: 0.55, fabric: true, make: it => chair(it.color) },
     konsol: { name: 'Konsol', dims: '189 × 46 × 79,7 cm', w: 1.89, d: 0.46, make: () => cabinet(1.89, 0.797, 0.46, 4) },
     groveSofa: { name: 'Grove kanepe (köşe sol + ara + köşe sağ modül)', dims: '271 × 99 × 77 cm', w: 2.71, d: 0.99, fabric: true, make: it => groveSofa(it.color) },
+    groveSofa2: { name: "Grove 2'li kanepe (köşe sol + köşe sağ modül)", dims: '190 × 99 × 77 cm', w: 1.9, d: 0.99, fabric: true, make: it => groveSofa(it.color, ['sol', 'sag']) },
     groveSol: { name: 'Grove köşe sol modül', dims: '95 × 99 × 77 cm', w: 0.95, d: 0.99, fabric: true, make: it => groveModule('sol', it.color) },
     groveAra: { name: 'Grove köşe ara modül', dims: '81 × 99 × 77 cm', w: 0.81, d: 0.99, fabric: true, make: it => groveModule('ara', it.color) },
     groveSag: { name: 'Grove köşe sağ modül', dims: '95 × 99 × 77 cm', w: 0.95, d: 0.99, fabric: true, make: it => groveModule('sag', it.color) },
@@ -1646,7 +1759,16 @@ window.addEventListener('error', e => {
     sofficeTv: { name: 'Soffice TV alt ünite 188 + Samsung 65R85H', dims: '188,5 × 49,5 × 50 cm (TV ile 137 cm)', w: 1.885, d: 0.495, make: sofficeTv },
     sofficeRaf: { name: 'Soffice TV üst ünite (duvar rafı)', dims: '188,5 × 35 × 33,5 cm, alt kenarı 150 cm', w: 1.885, d: 0.35, wall: true, make: sofficeShelf },
     sofficeSehpa: { name: 'Soffice orta sehpa (mermer)', dims: '100 × 75 × 37,5 cm', w: 1.0, d: 0.75, make: sofficeTable },
-    sofficeZigon: { name: "Soffice zigon sehpa (3'lü)", dims: 'Ø 39 × 54,5 / 49,4 / 44,2 cm', w: 1.05, d: 0.51, make: sofficeZigon }
+    sofficeZigon: { name: "Soffice zigon sehpa (3'lü)", dims: 'Ø 39 × 54,5 / 49,4 / 44,2 cm', w: 1.05, d: 0.51, make: sofficeZigon },
+    sofficeMasaMermer: { name: 'Soffice sabit masa 200 (mermer tabla)', dims: '200 × 100 × 73,9 cm', w: 2.0, d: 1.0, make: () => sofficeMasa(true) },
+    sofficeMasaMese: { name: 'Soffice sabit masa 200 (meşe tabla)', dims: '200 × 100 × 73,9 cm', w: 2.0, d: 1.0, make: () => sofficeMasa(false) },
+    sofficeSandalye: { name: 'Soffice sandalye', dims: '51 × 58,2 × 83,5 cm', w: 0.51, d: 0.582, fabric: true, make: it => sofficeSandalye(it.color) },
+    sofficeKollu: { name: 'Soffice kollu sandalye', dims: '69 × 59 × 68 cm', w: 0.69, d: 0.59, fabric: true, make: it => sofficeKollu(it.color) },
+    sofficeBench: { name: 'Soffice bench - puf', dims: '112 × 50 × 48 cm', w: 1.12, d: 0.5, fabric: true, make: it => sofficeBench(it.color) },
+    sofficeKonsol: { name: 'Soffice konsol', dims: '188,5 × 49,5 × 74,5 cm', w: 1.885, d: 0.495, make: sofficeKonsol },
+    sofficeDresuar: { name: 'Soffice dresuar / makyaj masası', dims: '105 × 37,5 × 78,9 cm', w: 1.05, d: 0.375, make: sofficeDresuar },
+    sofficeMerdiven: { name: 'Soffice merdiven - askılık', dims: '30–68,4 × 4 × 160 cm (duvara yaslı)', w: 0.684, d: 0.3, make: sofficeMerdiven },
+    sofficeAyna: { name: 'Soffice ayna (duvara)', dims: 'Ø 56 × 3 cm, merkezi 135 cm', w: 0.56, d: 0.03, wall: true, make: sofficeAyna }
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
   // Karyola = başlıksız karyola 13.489,08 + başlık 19.588,67. Berjer = Bohemia ahşap kollu berjer. Kitaplık had no price on the site.
@@ -1666,13 +1788,19 @@ window.addEventListener('error', e => {
     chair: [8589.22, KB + 'bohemia-sandalye-sonil-dokulu-ekru-3120025282'],
     sehpa: [3088.58, KB + 'bohemia-orta-sehpa-3200424246'], zigon: [11384.76, KB + 'bohemia-zigon-sehpa-3200424241'],
     // Grove (pamuk dokulu) and Soffice (safir meşe), read on kelebek.com on 29.11.2026; the Grove sofa is the three modules added up.
-    groveSofa: [93216.27, KB + 'grove-koltuk-takimi'],
+    groveSofa: [93216.27, KB + 'grove-koltuk-takimi'], groveSofa2: [67469.78, KB + 'grove-koltuk-takimi'],
     groveSol: [33734.89, KB + 'grove-kose-sol-modul-pamuk-dokulu-sutlu-kahve-3120019050'],
     groveAra: [25746.49, KB + 'grove-kose-ara-modul-pamuk-dokulu-krem-3120019046'],
     groveSag: [33734.89, KB + 'grove-kose-sag-modul-pamuk-dokulu-krem-3120019044'],
     groveBerjer: [39688.99, KB + 'grove-berjer-pamuk-dokulu-krem-3120019048'],
     sofficeTv: [20483.33, KB + 'soffice-tv-alt-unite-188-cm-3200418339'], sofficeRaf: [10886.46, KB + 'soffice-tv-ust-unite-3200418340'],
-    sofficeSehpa: [7187.66, KB + 'soffice-orta-sehpa-3200418338'], sofficeZigon: [5288.28, KB + 'soffice-zigon-sehpa-3200418626']
+    sofficeSehpa: [7187.66, KB + 'soffice-orta-sehpa-3200418338'], sofficeZigon: [5288.28, KB + 'soffice-zigon-sehpa-3200418626'],
+    // Soffice yemek odası, read on kelebek.com on 29.11.2026
+    sofficeMasaMermer: [22838.01, KB + 'soffice-sabit-masa-200-cm-3200422136'], sofficeMasaMese: [22888.01, KB + 'soffice-sabit-masa-200-cm-3200421906'],
+    sofficeSandalye: [6189.46, KB + 'soffice-sandalye-pamuk-dokulu-krem-3120017742'], sofficeKollu: [8890.00, KB + 'soffice-sandalye-pamuk-dokulu-krem-3120017739'],
+    sofficeBench: [9589.16, KB + 'soffice-bench-puf-pamuk-dokulu-krem-3120017743'], sofficeKonsol: [28887.49, KB + 'soffice-konsol-3200418335'],
+    sofficeDresuar: [17188.50, KB + 'soffice-dresuar-makyaj-masasi-3200418337'], sofficeMerdiven: [6789.41, KB + 'soffice-merdiven-askilik-3200420770'],
+    sofficeAyna: [3789.67, KB + 'soffice-ayna-3200419018']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
   Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : 'Kelebek Bohemia'; });
@@ -1692,7 +1820,8 @@ window.addEventListener('error', e => {
   };
   Object.entries({ karyola: 'bed', komodin: 'cabinet', sifonyer: 'cabinet', dolap4: 'cabinet', dolap5: 'cabinet', dolap6: 'cabinet', darsifonyer: 'cabinet', dresuar: 'table', ayna: 'box', boyayna: 'box', lamba: 'box', tvduvar: 'cabinet', besta240: 'cabinet', besta240sol: 'cabinet', marsana: 'cabinet', marsanasol: 'cabinet', benchpuf: 'pouf', makyajpuf: 'pouf', sofa2: 'sofa', sofa3: 'sofa', berjer: 'armchair',
     sehpa: 'coffee', zigon: 'coffee', camasir: 'box', kurutma: 'box', kule: 'box', tvset: 'cabinet', kitaplik: 'shelf', table: 'table', chair: 'chair', konsol: 'cabinet',
-    groveSofa: 'sofa', groveSol: 'sofa', groveAra: 'sofa', groveSag: 'sofa', groveBerjer: 'armchair', sofficeTv: 'cabinet', sofficeRaf: 'shelf', sofficeSehpa: 'coffee', sofficeZigon: 'coffee' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
+    groveSofa: 'sofa', groveSofa2: 'sofa', groveSol: 'sofa', groveAra: 'sofa', groveSag: 'sofa', groveBerjer: 'armchair', sofficeTv: 'cabinet', sofficeRaf: 'shelf', sofficeSehpa: 'coffee', sofficeZigon: 'coffee',
+    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
   function scaled(g, bw, bd, bh, w, d, h) { g.scale.set(w / bw, h / bh, d / bd); return g; }
   function makeShape(p, f) {
     const w = p.w / 100, d = p.d / 100, h = p.h / 100;
@@ -2518,9 +2647,19 @@ window.addEventListener('error', e => {
   const shadowSize = renderer.capabilities.maxTextureSize >= 8192 ? 4096 : 2048;
   sun.castShadow = true; sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
-  // Walls hidden to look into a room move to layer 1: the camera no longer sees them, but the sun's shadow pass still does,
-  // so shadows never change when walls hide or show.
-  sun.shadow.camera.layers.enable(1);
+  // Walls hidden to look into a room keep their place in the scene and only swap to a material that draws nothing (no colour,
+  // no depth). The sun's shadow pass still draws them, so shadows and light never change with the viewing angle.
+  // (three.js r128 tests layers against the main camera in the shadow pass too, so moving walls to another layer, or hiding
+  // them with visible = false, took them out of the shadows.)
+  const hiddenWallMats = {};
+  const hiddenWallMat = side => hiddenWallMats[side] || (hiddenWallMats[side] = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side }));
+  function setWallHidden(g, hide) {
+    g.traverse(o => {
+      if (!o.isMesh) { if (o !== g && (o.isLine || o.isPoints || o.isSprite)) o.visible = !hide; return; }
+      if (hide) { if (!o.userData.shownMat) o.userData.shownMat = o.material; o.material = hiddenWallMat(o.userData.shownMat.side); }
+      else if (o.userData.shownMat) o.material = o.userData.shownMat;
+    });
+  }
   scene.add(sun, sun.target);
 
   // Camera views
@@ -2652,7 +2791,7 @@ window.addEventListener('error', e => {
     walls.forEach(w => {
       const vx = camera.position.x - w.c[0], vz = camera.position.z - w.c[1];
       const hide = vx * w.n[0] + vz * w.n[1] > 0.05;
-      if (w.hidden !== hide) { w.hidden = hide; w.g.traverse(o => o.layers.set(hide ? 1 : 0)); }
+      if (w.hidden !== hide) { w.hidden = hide; setWallHidden(w.g, hide); }
     });
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
