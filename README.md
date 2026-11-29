@@ -1,6 +1,6 @@
 # Salon 3B — Ev planlayıcı
 
-Üç evin 3B modeli ve mobilya yerleşimi (Hilal Konutları, VIP Kurtköy, VIP Kurtköy B, Kayışehri); bu bilgisayarda çalışan küçük bir uygulama.
+Dört evin 3B modeli ve mobilya yerleşimi (Hilal Konutları, VIP Kurtköy, VIP Kurtköy B, Kayışehri); bu bilgisayarda çalışan küçük bir uygulama.
 
 ## Çalıştırma
 
