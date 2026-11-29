@@ -1454,7 +1454,7 @@ window.addEventListener('error', e => {
   }
   // Kelebek Grove (pamuk dokulu): modules 95 × 99 × 77 (köşe sol / sağ) and 81 × 99 × 77 (ara), seat at 46,5 cm on 10 cm walnut legs.
   // An end module has a thin wooden frame at its open end (5 cm wide, arm at 55 cm) and two 45 × 45 cushions; the middle one a 35 × 50 lumbar cushion.
-  const groveWood = M(0x8d5e3c, 0.6);
+  const groveWood = M(0x8d5e3c, 0.6); groveWood.color.convertSRGBToLinear();
   function groveModule(kind, f) {
     const mat = withFabric(f), g = new THREE.Group(), D = 0.99, legH = 0.1, W = kind === 'ara' ? 0.81 : 0.95;
     const arm = kind === 'ara' ? 0 : 0.05, x0 = -W / 2 + arm, x1 = W / 2, bw = x1 - x0, bx = (x0 + x1) / 2, backT = 0.24;
@@ -1492,9 +1492,10 @@ window.addEventListener('error', e => {
     const p = rbox(0.5, 0.35, 0.12, 0.05, mat.fabric2); p.position.set(0, 0.43 + 0.17, -0.5 + backT + 0.06); p.rotation.x = -0.2; g.add(p);
     return g;
   }
-  // Kelebek Soffice in safir meşe. TV alt ünite 188,5 × 49,5 × 50: fluted doors left and right, an open niche over a drawer with
-  // a black metal handle in the middle, on four solid-wood legs; the Samsung 65R85H stands on it.
+  // Kelebek Soffice in safir meşe. TV alt ünite 188,5 × 49,5 × 50: fluted doors left and right whose reeds wrap round the rounded
+  // outer front corners, an open niche over a drawer with a black metal handle in the middle, on four round legs; the Samsung 65R85H stands on it.
   const sofOak = M(0xc8a275, 0.62), sofOakDark = M(0x9c7a55, 0.72), marble = M(0xedebe6, 0.25);
+  [sofOak, sofOakDark, marble].forEach(m => m.color.convertSRGBToLinear());   // colours as seen in the product photos
   function fluted(g, w, h, cx, y, zf) {
     g.add(box(w, h, 0.012, sofOak, cx, y, zf - 0.006));
     const n = Math.round(w / 0.028), p = w / n;
@@ -1503,16 +1504,50 @@ window.addEventListener('error', e => {
       r.position.set(cx - w / 2 + p * (i + 0.5), y + h / 2, zf); g.add(shade(r));
     }
   }
+  // Plan outline (x, z) of a Soffice piece: back corners square, the outer front corner(s) rounded with radius R.
+  // round = which front corners are rounded: 'r' right only, 'lr' both. Extruded upwards by h and placed with its bottom at y.
+  function sofPlan(x0, x1, z0, z1, R, round, h, m, y) {
+    const sh = new THREE.Shape(), rr = round.includes('r'), rl = round.includes('l');
+    sh.moveTo(x0, z0); sh.lineTo(x1, z0);
+    if (rr) { sh.lineTo(x1, z1 - R); sh.absarc(x1 - R, z1 - R, R, 0, Math.PI / 2, false); } else sh.lineTo(x1, z1);
+    if (rl) { sh.lineTo(x0 + R, z1); sh.absarc(x0 + R, z1 - R, R, Math.PI / 2, Math.PI, false); } else sh.lineTo(x0, z1);
+    sh.lineTo(x0, z0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 16 });
+    geo.rotateX(Math.PI / 2); geo.translate(0, h, 0);
+    const mesh = new THREE.Mesh(geo, m); mesh.position.y = y; return shade(mesh);
+  }
+  // One rib of the fluted doors: a half-round 22 mm reed standing at (x, z), facing the direction ang (0 = front, π/2 = right side).
+  function reed(g, x, z, ang, h, y) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, h, 8, 1, false, -Math.PI / 2, Math.PI), sofOak);
+    r.position.set(x, y + h / 2, z); r.rotation.y = ang; g.add(shade(r));
+  }
   function sofficeTv() {
-    const g = new THREE.Group(), W = 1.885, D = 0.495, legH = 0.13, top = 0.5, zf = D / 2, t = 0.02, dw = 0.5;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.025, 0.02, legH, sofOak, sx * (W / 2 - 0.2), 0, sz * (D / 2 - 0.09)));
-    g.add(box(W, top - legH, D - 0.012, sofOak, 0, legH, -0.006));
-    for (const s of [-1, 1]) fluted(g, dw - 0.006, top - legH - 0.01, s * (W / 2 - dw / 2), legH + 0.005, zf);
-    const mw = W - 2 * dw - 0.01, nh = 0.15;
-    g.add(box(mw, nh, 0.02, sofOakDark, 0, top - t - nh, zf - 0.03));                          // open niche, back of it
-    g.add(box(mw, 0.004, 0.06, sofOakDark, 0, top - t - nh - 0.002, zf - 0.03));
-    g.add(box(mw, top - legH - nh - t - 0.01, 0.02, sofOak, 0, legH + 0.005, zf - 0.008));     // drawer front
-    g.add(box(0.22, 0.012, 0.012, mat.dark, 0, legH + 0.13, zf + 0.008));                      // black metal handle
+    const g = new THREE.Group(), W = 1.885, D = 0.495, legH = 0.13, top = 0.5, tt = 0.022, zf = D / 2, dw = 0.5, R = 0.12;
+    const y0 = legH, bodyH = top - tt - y0, mw = W - 2 * dw, split = 0.3, nicheD = 0.3, p = 0.028;
+    // four round legs near the ends
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.024, 0.018, legH, sofOak, sx * (W / 2 - 0.13), 0, sz * (D / 2 - 0.1)));
+    // the two door ends, built for the right and mirrored for the left: body with a rounded outer front corner,
+    // reeds along the front that carry on round the corner, and a small black handle at the door's inner edge
+    for (const s of [-1, 1]) {
+      const e = new THREE.Group(), xi = W / 2 - dw, xo = W / 2, hy = bodyH - 0.016, yy = y0 + 0.008;
+      e.add(sofPlan(xi, xo, -D / 2, zf, R, 'r', bodyH, sofOak, y0));
+      const nStraight = Math.round((dw - R) / p);
+      for (let i = 0; i < nStraight; i++) reed(e, xi + 0.006 + (dw - R - 0.006) / nStraight * (i + 0.5), zf, 0, hy, yy);
+      const nArc = Math.round(R * Math.PI / 2 / p);
+      for (let i = 0; i < nArc; i++) { const f = (i + 0.5) / nArc * Math.PI / 2; reed(e, xo - R + R * Math.sin(f), zf - R + R * Math.cos(f), f, hy, yy); }
+      e.add(box(0.012, 0.09, 0.014, mat.dark, xi + 0.025, top - tt - 0.13, zf + 0.012));
+      e.scale.x = s; g.add(e);
+    }
+    // middle: drawer below, open niche above it with a round cable hole in its back
+    g.add(box(mw, split - y0, D, sofOak, 0, y0, 0));
+    g.add(box(mw - 0.008, split - y0 - 0.012, 0.014, sofOak, 0, y0 + 0.006, zf + 0.007));            // drawer front
+    g.add(box(0.12, 0.012, 0.012, mat.dark, 0, split - 0.05, zf + 0.02));                         // black metal handle
+    g.add(box(mw, top - tt - split, D - nicheD, sofOakDark, 0, split, -D / 2 + (D - nicheD) / 2));
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 24), mat.dark);
+    hole.rotation.x = Math.PI / 2; hole.position.set(0.25, split + (top - tt - split) / 2, zf - nicheD + 0.002); g.add(hole);
+    // top board, a little proud of the body, its front corners rounded like the body
+    g.add(sofPlan(-W / 2 - 0.006, W / 2 + 0.006, -D / 2, zf + 0.008, R + 0.008, 'lr', tt, sofOak, top - tt));
+    // Samsung 65R85H on its feet
     const lift = 0.8671 - 0.8312;
     for (const s of [-1, 1]) g.add(box(0.06, lift, 0.257, mat.dark, s * 0.575, top, -0.06));
     g.add(box(1.443, 0.8312, 0.052, mat.dark, 0, top + lift, -0.08));
