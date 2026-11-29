@@ -2047,6 +2047,26 @@ window.addEventListener('error', e => {
     return g;
   }
 
+  // Kelebek Marvin kitaplık 140 × 38 × 170,5 (kelebek.com, SKU 3200426565), Hitit ceviz: two open-backed bays; the side panels and the
+  // middle divider run down to the floor as legs (12 cm); top and bottom boards overhang with rounded corners; three shelves and a
+  // drawer in each bay at mid height (from the product photo)
+  const marvinWood = M(0xae8656, 0.6), marvinDark = M(0x6b5034, 0.7); [marvinWood, marvinDark].forEach(m => m.color.convertSRGBToLinear());
+  function marvin() {
+    const g = new THREE.Group(), W = 1.4, D = 0.38, H = 1.705, t = 0.035, tt = 0.03, bay = (W - 2 * t - 0.03) / 2;
+    for (const sx of [-1, 1]) g.add(box(t, H - tt, D, marvinWood, sx * (W / 2 - t / 2), 0, 0));
+    g.add(box(0.03, H - tt, D - 0.01, marvinWood, 0, 0, 0));
+    g.add(sofPlan(-W / 2 - 0.02, W / 2 + 0.02, -D / 2, D / 2 + 0.006, 0.045, 'lr', tt, marvinWood, H - tt));
+    g.add(sofPlan(-W / 2 - 0.015, W / 2 + 0.015, -D / 2, D / 2 + 0.004, 0.035, 'lr', tt, marvinWood, 0.12));
+    for (const sx of [-1, 1]) {
+      const cx = sx * (0.015 + bay / 2);
+      [0.43, 1.11, 1.39].forEach(y => g.add(box(bay, 0.025, D - 0.02, marvinWood, cx, y, -0.005)));
+      g.add(box(bay, 0.18, D - 0.03, marvinWood, cx, 0.68, -0.01));                                  // drawer box
+      g.add(box(bay - 0.008, 0.172, 0.018, marvinWood, cx, 0.684, D / 2 - 0.01));                       // drawer front
+      g.add(box(bay * 0.5, 0.008, 0.006, marvinDark, cx, 0.684 + 0.172 - 0.018, D / 2 + 0.0));          // finger groove
+    }
+    return g;
+  }
+
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -2101,6 +2121,7 @@ window.addEventListener('error', e => {
     sofficeDresuar: { name: 'Soffice dresuar / makyaj masası', dims: '105 × 37,5 × 78,9 cm', w: 1.05, d: 0.375, make: sofficeDresuar },
     sofficeMerdiven: { name: 'Soffice merdiven - askılık', dims: '30–68,4 × 4 × 160 cm (duvara yaslı)', w: 0.684, d: 0.3, make: sofficeMerdiven },
     lidya: { name: 'Lidya kitaplık', dims: '100 × 35 × 171,4 cm', w: 1.0, d: 0.35, make: lidya },
+    marvin: { name: 'Marvin kitaplık', dims: '140 × 38 × 170,5 cm', w: 1.44, d: 0.38, price: 17283.33, url: 'https://www.kelebek.com/marvin-kitaplik-3200426565', make: marvin },
     // Doğtaş Legna: Satış Fiyatı on dogtas.com, 29.11.2026 (before basket discounts); upholstery in krem only
     legna3: { name: "Legna 3'lü yataklı koltuk", dims: '232 × 105 × 83 cm (oturum 186 × 62)', w: 2.32, d: 1.05, price: 49023.82, url: 'https://www.dogtas.com/legna-uclu-koltuk-yatakli-sonil-dokuma-krem-3120023847', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaSofa(2.32, 1.86, it.color) },
     legna2: { name: "Legna 2'li yataklı koltuk", dims: '192 × 105 × 83 cm (oturum 147 × 62)', w: 1.92, d: 1.05, price: 42669.17, url: 'https://www.dogtas.com/legna-ikili-yatakli-koltuk-polarli-orme-krem-3120023848', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaSofa(1.92, 1.47, it.color) },
@@ -2167,7 +2188,7 @@ window.addEventListener('error', e => {
     lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
@@ -2185,7 +2206,7 @@ window.addEventListener('error', e => {
   Object.entries({ karyola: 'bed', komodin: 'cabinet', sifonyer: 'cabinet', dolap4: 'cabinet', dolap5: 'cabinet', dolap6: 'cabinet', darsifonyer: 'cabinet', dresuar: 'table', ayna: 'box', boyayna: 'box', lamba: 'box', tvduvar: 'cabinet', besta240: 'cabinet', besta240sol: 'cabinet', marsana: 'cabinet', marsanasol: 'cabinet', benchpuf: 'pouf', makyajpuf: 'pouf', sofa2: 'sofa', sofa3: 'sofa', berjer: 'armchair',
     sehpa: 'coffee', zigon: 'coffee', camasir: 'box', kurutma: 'box', kule: 'box', tvset: 'cabinet', kitaplik: 'shelf', table: 'table', chair: 'chair', konsol: 'cabinet',
     groveSofa: 'sofa', groveSofa2: 'sofa', groveSol: 'sofa', groveAra: 'sofa', groveSag: 'sofa', groveBerjer: 'armchair', sofficeTv: 'cabinet', sofficeRaf: 'shelf', sofficeSehpa: 'coffee', sofficeZigon: 'coffee',
-    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box', lidya: 'shelf',
+    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box', lidya: 'shelf', marvin: 'shelf',
     enzaPerge3: 'sofa', enzaPerge2: 'sofa', enzaPergeBerjer: 'armchair', enzaPergeKolsuz: 'armchair', enzaMarDolap: 'cabinet', enzaMarKomodin: 'cabinet', enzaMarKaryola: 'bed',
     enzaLorDolap: 'cabinet', enzaLorKomodin: 'cabinet', enzaLorKaryola: 'bed', enzaPergeKonsol: 'cabinet', enzaPergeMasa: 'table', enzaPergeSandalye: 'chair', enzaPergeBank: 'pouf',
     enzaMarKonsol: 'cabinet', enzaMarMasa: 'table', enzaMarSandalye: 'chair',
