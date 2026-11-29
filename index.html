@@ -2000,12 +2000,42 @@ window.addEventListener('error', e => {
     bedding(g, 0.6, z0 + 0.03);
     return g;
   }
-  // Sabit yemek masası, mermer desenli 180 × 100: marble-look top with rounded corners on two thick oak slab legs and a beam
+  // Sabit yemek masası, mermer desenli 180 × 100 × 75,5 (dogtas.com product photo): a white marble-look top with grey veins over an oak
+  // edge band, its outline a soft cushion shape (rounded corners, sides bowed out a little), on two thick oak pedestals with fully
+  // rounded ends, set in from the table ends; no beam between them
+  let veinedMarble = null;
+  function marbleVeins() {
+    if (veinedMarble) return veinedMarble;
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    x.fillStyle = '#efedea'; x.fillRect(0, 0, 512, 512);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // soft cloudy bands first, then fine veins on top, drifting diagonally as in the photo
+    const vein = (alpha, w, blur) => {
+      x.filter = blur ? 'blur(' + blur + 'px)' : 'none';
+      x.strokeStyle = 'rgba(105,108,115,' + alpha + ')'; x.lineWidth = w;
+      x.beginPath(); const y0 = rnd() * 640 - 64; x.moveTo(-30, y0);
+      x.bezierCurveTo(140, y0 - 60 + (rnd() - 0.5) * 200, 340, y0 - 120 + (rnd() - 0.5) * 200, 542, y0 - 180 + (rnd() - 0.5) * 140); x.stroke();
+    };
+    for (let i = 0; i < 10; i++) vein(0.06 + rnd() * 0.08, 10 + rnd() * 22, 6);
+    for (let i = 0; i < 26; i++) vein(0.15 + rnd() * 0.3, 0.6 + rnd() * 1.8, rnd() < 0.5 ? 0.6 : 0);
+    x.filter = 'none';
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.55, 0.55); t.anisotropy = maxAniso;
+    return (veinedMarble = new THREE.MeshStandardMaterial({ map: t, roughness: 0.22 }));
+  }
+  function cushionShape(W, D, r, bw, bd) {
+    const sh = new THREE.Shape(), a = W / 2, b = D / 2;
+    sh.moveTo(-a + r, -b);
+    sh.quadraticCurveTo(0, -b - 2 * bd, a - r, -b); sh.quadraticCurveTo(a, -b, a, -b + r);
+    sh.quadraticCurveTo(a + 2 * bw, 0, a, b - r); sh.quadraticCurveTo(a, b, a - r, b);
+    sh.quadraticCurveTo(0, b + 2 * bd, -a + r, b); sh.quadraticCurveTo(-a, b, -a, b - r);
+    sh.quadraticCurveTo(-a - 2 * bw, 0, -a, -b + r); sh.quadraticCurveTo(-a, -b, -a + r, -b);
+    return sh;
+  }
   function legnaMasa() {
-    const g = new THREE.Group(), H = 0.755, tt = 0.03;
-    g.add(prism(roundedRect(1.8, 1.0, 0.05), tt, marble, H - tt));
-    for (const sx of [-1, 1]) g.add(rbox(0.1, H - tt, 0.7, 0.02, mat.oak, sx * 0.6, 0, 0));
-    g.add(box(1.1, 0.12, 0.05, mat.oak, 0, H - tt - 0.12, 0));
+    const g = new THREE.Group(), H = 0.755, mt = 0.02, et = 0.022;
+    g.add(prism(cushionShape(1.8, 1.0, 0.13, 0.012, 0.025), mt, marbleVeins(), H - mt));
+    g.add(prism(cushionShape(1.79, 0.99, 0.13, 0.012, 0.025), et, mat.oak, H - mt - et));
+    for (const sx of [-1, 1]) { const leg = prism(stadium(0.17, 0.56), H - mt - et, mat.oak); leg.position.x = sx * 0.48; g.add(leg); }
     return g;
   }
   // Ayakucu puf - bank 117 × 43,8 × 40,3: cushion on oak slab legs with aprons
