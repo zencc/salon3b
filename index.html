@@ -1988,15 +1988,25 @@ window.addEventListener('error', e => {
     const back = rbox(0.68, 0.58, 0.2, 0.08, mat.fabric); back.position.set(0, 0.68, -D / 2 + 0.17); back.rotation.x = -0.12; g.add(back);
     return g;
   }
-  // Karyola 160 başlıksız 168,9 × 204,9 × 37,4 with the 160 başlık 184,4 × 6,4 × 123,4: cream upholstered bed on oak legs, the headboard
-  // tufted in a 4 × 2 grid between two oak posts
+  // Karyola 160 başlıksız 168,9 × 204,9 × 37,4 with the 160 başlık 184,4 × 6,4 × 123,4: cream upholstered bed on oak legs. The headboard
+  // (from its product photo): a plain oak board between two round oak posts that stand on the floor, and across the top a cream cushion
+  // in four upright sections, a button at the top of each seam
   function legnaKaryola() {
     const g = new THREE.Group(), fab = FAB.dkrem.m, hb = -2.113 / 2, z0 = hb + 0.064;
     [[-1, 0.12], [1, 0.12], [-1, 1.93], [1, 1.93]].forEach(([sx, dz]) => g.add(cyl(0.024, 0.018, 0.1, mat.oak, sx * 0.76, 0, z0 + dz)));
     g.add(rbox(1.689, 0.274, 2.049, 0.03, fab[0], 0, 0.1, z0 + 2.049 / 2));
-    for (const sx of [-1, 1]) g.add(box(0.06, 1.234, 0.064, mat.oak, sx * (1.844 / 2 - 0.03), 0, hb + 0.032));
-    g.add(box(1.844 - 0.12, 0.98, 0.05, fab[0], 0, 0.2, hb + 0.032));
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) g.add(rbox((1.844 - 0.12) / 4 - 0.02, 0.46, 0.05, 0.03, fab[1], -0.81 + 0.4325 * c + 0.2, 0.22 + r * 0.48, hb + 0.07));
+    const HW = 1.844, pr = 0.028, px = HW / 2 - pr, zb = hb + 0.03, cw = 2 * px - 0.06;
+    for (const sx of [-1, 1]) {
+      g.add(cyl(pr, pr, 1.1, mat.oak, sx * px, 0, zb));
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(pr, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat.oak); cap.position.set(sx * px, 1.1, zb); g.add(shade(cap));
+    }
+    g.add(box(2 * px - 0.02, 0.56, 0.025, mat.oak, 0, 0.14, zb));                                  // oak board
+    g.add(rbox(cw, 0.56, 0.085, 0.035, fab[0], 0, 1.234 - 0.56, zb + 0.05));                        // cushion, top at 123,4 cm
+    for (let i = 1; i < 4; i++) {
+      const x = -cw / 2 + cw / 4 * i;
+      g.add(box(0.008, 0.5, 0.006, fab[1], x, 1.234 - 0.53, zb + 0.093));
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), fab[1]); btn.position.set(x, 1.234 - 0.11, zb + 0.095); g.add(btn);
+    }
     bedding(g, 0.6, z0 + 0.03);
     return g;
   }
