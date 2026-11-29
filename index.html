@@ -319,6 +319,20 @@ window.addEventListener('error', e => {
     const c = new THREE.Color(hex);
     FAB[k] = { name, hex, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
   });
+  // Enza Home fabric codes, coloured from the swatch images on enzahome.com.tr (29.11.2026). They are only offered for the
+  // Enza pieces whose product page lists them (CATALOG[...].fabrics).
+  [['57001', '57001 Krem'], ['57004', '57004 Kum'], ['57002', '57002 Açık gri'], ['70501', '70501 Yeşil (kadife)'], ['70502', '70502 Krem (kadife)'],
+   ['70801', '70801 Yeşil (desenli)'], ['11802', '11802 Lacivert'], ['55705', '55705 Kum'], ['14207', '14207 Krem'], ['71001', '71001 Bej (keten)'],
+   ['71002', '71002 Krem (keten)'], ['73101', '73101 Krem'], ['50701', '50701 Beyaz'], ['17601', '17601 Bej'], ['14212', '14212 Mavi'],
+   ['13001', '13001 Kahverengi'], ['14211', '14211 Yeşil'], ['55701', '55701 Krem'], ['40119', '40119 Krem'], ['11804', '11804 Gri'],
+   ['19803', '19803 Kemik'], ['18802', '18802 Şampanya'], ['13009', '13009 Gri'], ['16007', '16007 Beyaz']].forEach(([code, name]) => {
+    const hex = { 57001: '#8b7f72', 57004: '#c9bcaa', 57002: '#b0a9a0', 70501: '#707d73', 70502: '#e4dac7', 70801: '#98a097', 11802: '#545d65',
+      55705: '#e0d6cc', 14207: '#ccc8c3', 71001: '#9b928c', 71002: '#a7a09d', 73101: '#cfc7b4', 50701: '#b0a9a0', 17601: '#b1aaa7', 14212: '#81888a',
+      13001: '#5a3f2f', 14211: '#7f7b76', 55701: '#b7afa6', 40119: '#cec8c3', 11804: '#565956', 19803: '#a8a6a5', 18802: '#b9b1ac', 13009: '#2b2d2e', 16007: '#dfdfda' }[code];
+    const c = new THREE.Color(hex);
+    FAB['e' + code] = { name, hex, enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
+  });
+  { const c = new THREE.Color('#dfdbd3'); FAB.dkrem = { name: 'Krem (Legna)', hex: '#dfdbd3', enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] }; }
   const baseMat = mat;
   function withFabric(f) {
     const c = FAB[f] || FAB.ekru;
@@ -896,20 +910,20 @@ window.addEventListener('error', e => {
   }
 
   // Furniture builders. Local front faces +z, width along x.
+  // Bohemia 2'li (197) and 3'lü (233) yataklı koltuk, 101 deep, 76,5 high (kelebek.com photos): bouclé body with fat rounded arms,
+  // two pillowy back cushions over two seat cushions, on a light oak frame: a thin rail all round just under the body, short square legs at the corners
   function sofa(Wd, f) {
-    const mat = withFabric(f);
-    const Dp = 1.01, g = new THREE.Group(), arm = 0.14, legH = 0.12;
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => g.add(cyl(0.022, 0.016, legH, mat.oak, sx * (Wd / 2 - 0.08), 0, sz * (Dp / 2 - 0.08))));
-    g.add(box(Wd, 0.2, Dp, mat.fabric, 0, legH, 0));
-    g.add(box(arm, 0.3, Dp, mat.fabric, -Wd / 2 + arm / 2, legH + 0.2, 0));
-    g.add(box(arm, 0.3, Dp, mat.fabric, Wd / 2 - arm / 2, legH + 0.2, 0));
-    const inner = Wd - 2 * arm, backT = 0.22, n = Wd > 2.1 ? 3 : 2;
-    g.add(box(inner, 0.765 - 0.32, backT, mat.fabric, 0, 0.32, -Dp / 2 + backT / 2));
-    const cw = inner / n - 0.01, cd = Dp - backT - 0.02;
-    for (let i = 0; i < n; i++) {
-      const cx = -inner / 2 + inner / n * (i + 0.5);
-      g.add(box(cw, 0.13, cd, mat.fabric2, cx, 0.32, -Dp / 2 + backT + cd / 2));
-      g.add(box(cw, 0.3, 0.14, mat.fabric2, cx, 0.45, -Dp / 2 + backT + 0.07));
+    const mat = withFabric(f), g = new THREE.Group(), D = 1.01, legH = 0.11, arm = 0.21, inner = Wd - 2 * arm;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.045, legH, 0.045, mat.oak, sx * (Wd / 2 - 0.06), 0, sz * (D / 2 - 0.06)));
+    for (const sz of [-1, 1]) g.add(box(Wd - 0.08, 0.03, 0.03, mat.oak, 0, legH - 0.03, sz * (D / 2 - 0.06)));
+    for (const sx of [-1, 1]) g.add(box(0.03, 0.03, D - 0.12, mat.oak, sx * (Wd / 2 - 0.06), legH - 0.03, 0));
+    g.add(rbox(inner + 0.06, 0.18, D - 0.02, 0.05, mat.fabric, 0, legH, 0));
+    for (const sx of [-1, 1]) g.add(rbox(arm, 0.5, D, 0.1, mat.fabric, sx * (Wd / 2 - arm / 2), legH, 0));
+    g.add(rbox(inner, 0.28, 0.14, 0.05, mat.fabric, 0, legH + 0.18, -D / 2 + 0.07));
+    const cw = inner / 2 - 0.01, sd = 0.66;
+    for (const sx of [-1, 1]) {
+      g.add(rbox(cw, 0.15, sd, 0.06, mat.fabric2, sx * inner / 4, legH + 0.17, D / 2 - sd / 2 - 0.01));
+      const back = rbox(cw, 0.38, 0.22, 0.1, mat.fabric2); back.position.set(sx * inner / 4, 0.765 - 0.19, -D / 2 + 0.24);   // top at 76,5 cm back.rotation.x = -0.12; g.add(back);
     }
     return g;
   }
@@ -1743,6 +1757,266 @@ window.addEventListener('error', e => {
     return g;
   }
 
+  // ---- Enza Home (enzahome.com.tr, 29.11.2026): Perge salon, Marsana and Loreto bedrooms, Perge and Marsana dining ----
+  const perOak = M(0xc4a079, 0.6), marLeg = M(0x5b4636, 0.6), lorWhite = M(0xe8e3da, 0.55), lorWalnut = M(0x6f4c34, 0.6), lorBlack = M(0x232323, 0.45, { metalness: 0.4 });
+  [perOak, marLeg, lorWhite, lorWalnut, lorBlack].forEach(m => m.color.convertSRGBToLinear());
+  const knobAt = (g, x, y, z, m = marKnob, r = 0.011) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 10), m); k.position.set(x, y, z); g.add(k); };
+  const tilted = (o, rx = 0, ry = 0, rz = 0) => { o.rotation.set(rx, ry, rz); return o; };
+  // Bedding on a 160 × 200 mattress whose top is at y, head end at z0
+  function bedding(g, y, z0) {
+    const sheet = M(0xf3f1ec, 0.9), duvet = M(0xdcd6cc, 0.95);
+    g.add(box(1.6, 0.22, 2.0, sheet, 0, y - 0.22, z0 + 1.0));
+    g.add(box(1.64, 0.06, 1.25, duvet, 0, y, z0 + 1.38));
+    [-0.4, 0.4].forEach(x => g.add(rbox(0.62, 0.13, 0.42, 0.05, sheet, x, y, z0 + 0.3)));
+  }
+  // Perge 3'lü yataklı koltuk 230 × 86 × 98 (seat 184 × 63) and 2'li koltuk 204 × 86 × 98 (seat 158 × 63): rounded arms, a channelled back
+  // in sections, one long seat, 17,5 cm clear of the floor on short oak legs; 4 (3'lü) or 3 (2'li) cushions
+  function pergeSofa(W, seatW, f, n) {
+    const mat = withFabric(f), g = new THREE.Group(), D = 0.98, legH = 0.175, a = (W - seatW) / 2, sd = 0.63, bd = D - sd - 0.03;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.02, 0.014, legH, perOak, sx * (W / 2 - 0.22), 0, sz * (D / 2 - 0.16)));
+    g.add(rbox(W - 0.08, 0.2, D - 0.04, 0.06, mat.fabric, 0, legH, 0));
+    for (const sx of [-1, 1]) g.add(rbox(a, 0.45, D - 0.02, 0.11, mat.fabric, sx * (W / 2 - a / 2), legH, 0));
+    g.add(rbox(seatW, 0.11, sd, 0.05, mat.fabric2, 0, 0.36, D / 2 - sd / 2 - 0.02));
+    const bz = -D / 2 + bd / 2;
+    g.add(rbox(seatW, 0.5, bd, 0.09, mat.fabric, 0, 0.36, bz));
+    for (let i = 1; i < n; i++) g.add(box(0.008, 0.38, 0.006, mat.fabric2, -seatW / 2 + seatW / n * i, 0.42, bz + bd / 2 + 0.001));
+    const pil = [[0.5, 0.5], [0.5, 0.5], [0.45, 0.45], [0.5, 0.35]].slice(0, n === 3 ? 4 : 3);
+    pil.forEach(([w, h], i) => { const x = -seatW / 2 + 0.3 + i * (seatW - 0.6) / (pil.length - 1); const p = rbox(w, h, 0.13, 0.05, mat.fabric2); p.position.set(x, 0.47 + h / 2, bz + bd / 2 + 0.08); p.rotation.set(-0.22, (i - (pil.length - 1) / 2) * 0.12, 0); g.add(p); });
+    return g;
+  }
+  // U-shaped wall (plan): straight sides from zFront back to the centre cz, then a half circle round the back; R outer, t thick
+  function uShape(R, t, cz, zFront) {
+    const sh = new THREE.Shape();
+    sh.moveTo(-R, zFront); sh.lineTo(-R, cz); sh.absarc(0, cz, R, Math.PI, 2 * Math.PI, false); sh.lineTo(R, zFront);
+    sh.lineTo(R - t, zFront); sh.lineTo(R - t, cz); sh.absarc(0, cz, R - t, 2 * Math.PI, Math.PI, true); sh.lineTo(-R + t, zFront); sh.closePath();
+    return sh;
+  }
+  const soft = { bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 };
+  // Perge berjer 66 × 81 × 87 (seat 58 × 60): a rounded tub, arms and back in one, seat cushion and a 35 × 50 lumbar cushion, oak frame and legs
+  function pergeBerjer(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.12, R = 0.30, cz = -0.12;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.035, legH, 0.035, perOak, sx * 0.27, 0, sz * 0.33));
+    for (const sz of [-1, 1]) g.add(box(0.58, 0.03, 0.03, perOak, 0, legH - 0.03, sz * 0.33));
+    g.add(rbox(0.6, 0.18, 0.78, 0.05, mat.fabric, 0, legH, 0.01));
+    const arms = prism(uShape(R, 0.09, cz, 0.36), 0.3, mat.fabric, legH + 0.18, soft); g.add(arms);
+    const backSh = new THREE.Shape(), a0 = Math.PI + 0.55, a1 = 2 * Math.PI - 0.55;
+    backSh.absarc(0, cz, R, a0, a1, false); backSh.lineTo((R - 0.09) * Math.cos(a1), cz + (R - 0.09) * Math.sin(a1)); backSh.absarc(0, cz, R - 0.09, a1, a0, true); backSh.closePath();
+    g.add(prism(backSh, 0.2, mat.fabric, legH + 0.45, soft));
+    g.add(rbox(0.5, 0.11, 0.56, 0.045, mat.fabric2, 0, 0.32, 0.1));
+    const p = rbox(0.48, 0.33, 0.12, 0.05, mat.fabric2); p.position.set(0, 0.62, -0.2); p.rotation.x = -0.2; g.add(p);
+    return g;
+  }
+  // Perge berjer kolsuz 66 × 85 × 81 (seat 66 × 57): armless, a tall rounded back leaning back, thick seat, four splayed oak legs
+  function pergeKolsuz(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.27;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(tilted(cyl(0.018, 0.012, legH, perOak, sx * 0.24, 0, sz * 0.24), sz * -0.1, 0, sx * 0.1));
+    g.add(rbox(0.64, 0.17, 0.6, 0.06, mat.fabric, 0, legH, 0.08));
+    const back = rbox(0.62, 0.55, 0.14, 0.07, mat.fabric); back.position.set(0, 0.66, -0.25); back.rotation.x = -0.22; g.add(back);
+    return g;
+  }
+  // Marsana (krem-meşe): cream body, oak top and oak plinth, small dark knobs
+  // 4 kapaklı dolap 181 × 222 × 61
+  function marsanaDolap(W = 1.81, n = 4) {
+    const g = new THREE.Group(), H = 2.22, D = 0.61, pl = 0.05, top = 0.03, zf = D / 2, dw = W / n;
+    g.add(box(W - 0.01, pl, D - 0.02, marOak, 0, 0, -0.01));
+    g.add(box(W, H - pl - top, D, marCream, 0, pl, 0));
+    g.add(box(W + 0.004, top, D + 0.004, marOak, 0, H - top, 0));
+    for (let i = 0; i < n; i++) {
+      const x = -W / 2 + dw * (i + 0.5);
+      g.add(box(dw - 0.006, H - pl - top - 0.01, 0.014, marCream, x, pl + 0.005, zf + 0.007));
+      knobAt(g, x + (i % 2 ? -1 : 1) * (dw / 2 - 0.04), 1.1, zf + 0.02);
+    }
+    return g;
+  }
+  // 2 çekmeceli komodin 53 × 57 × 47: oak tray top, two cream drawers with a knob each, splayed dark legs
+  function marsanaKomodin() {
+    const g = new THREE.Group(), W = 0.53, H = 0.57, D = 0.47, legH = 0.17, zf = D / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(tilted(cyl(0.016, 0.011, legH, marLeg, sx * (W / 2 - 0.05), 0, sz * (D / 2 - 0.05)), sz * -0.08, 0, sx * 0.08));
+    g.add(box(W, H - legH - 0.03, D, marCream, 0, legH, 0));
+    g.add(box(W + 0.01, 0.025, D + 0.01, marOak, 0, H - 0.03, 0));
+    for (const sx of [-1, 1]) g.add(box(0.012, 0.02, D + 0.01, marOak, sx * (W / 2 + 0.0), H - 0.005, 0));
+    g.add(box(W + 0.01, 0.02, 0.012, marOak, 0, H - 0.005, -D / 2));
+    const dh = (H - legH - 0.03) / 2;
+    for (let i = 0; i < 2; i++) { const y = legH + dh * i; g.add(box(W - 0.02, dh - 0.008, 0.012, marCream, 0, y + 0.004, zf + 0.006)); knobAt(g, 0, y + dh / 2, zf + 0.02); }
+    return g;
+  }
+  // Keten dokulu başlıklı karyola 160 × 200: a tall upholstered headboard in three vertical channels, oak side rails, 12 cm dark legs
+  function marsanaKaryola(f) {
+    const mat = withFabric(f), g = new THREE.Group(), W = 1.68, L = 2.16, legH = 0.12, hb = -L / 2, z0 = hb + 0.1;
+    [[-1, 0.15], [1, 0.15], [-1, 2.0], [1, 2.0]].forEach(([sx, dz]) => g.add(cyl(0.02, 0.014, legH, marLeg, sx * (W / 2 - 0.08), 0, z0 + dz)));
+    g.add(box(W, 0.2, L - 0.1, marOak, 0, legH, z0 + (L - 0.1) / 2));
+    g.add(box(W, 1.08, 0.1, mat.fabric, 0, legH, hb + 0.05));
+    for (let i = 0; i < 3; i++) g.add(rbox(W / 3 - 0.02, 0.86, 0.06, 0.03, mat.fabric2, -W / 3 + W / 3 * i, 0.32, hb + 0.12));
+    bedding(g, 0.56, z0 + 0.02);
+    return g;
+  }
+  // Loreto (kırık beyaz, ceviz, black metal). 2 kapaklı dolap 92 × 221 × 62: off-white with thin dark edges, long slim handles
+  function loretoDolap() {
+    const g = new THREE.Group(), W = 0.92, H = 2.21, D = 0.62, pl = 0.06, zf = D / 2;
+    g.add(box(W - 0.02, pl, D - 0.03, lorBlack, 0, 0, -0.015));
+    g.add(box(W, H - pl, D, lorWhite, 0, pl, 0));
+    for (const sx of [-1, 1]) g.add(box(0.012, H - pl, 0.012, lorBlack, sx * (W / 2 - 0.006), pl, zf));
+    g.add(box(W, 0.012, 0.012, lorBlack, 0, H - 0.012, zf));
+    for (const sx of [-1, 1]) { g.add(box(W / 2 - 0.016, H - pl - 0.03, 0.014, lorWhite, sx * W / 4, pl + 0.01, zf + 0.007)); g.add(box(0.012, 0.5, 0.014, lorBlack, sx * 0.025, 1.0, zf + 0.02)); }
+    return g;
+  }
+  // 1 çekmeceli komodin 57 × 48 × 48: walnut top with a raised lip, cream drawer box, black metal frame underneath
+  function loretoKomodin() {
+    const g = new THREE.Group(), W = 0.57, H = 0.48, D = 0.48, y0 = 0.22, zf = D / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.025, y0, 0.025, lorBlack, sx * (W / 2 - 0.03), 0, sz * (D / 2 - 0.03)));
+    for (const sz of [-1, 1]) g.add(box(W - 0.06, 0.02, 0.02, lorBlack, 0, y0 - 0.02, sz * (D / 2 - 0.03)));
+    g.add(box(W, H - y0 - 0.025, D, lorWhite, 0, y0, 0));
+    g.add(box(W + 0.01, 0.025, D + 0.01, lorWalnut, 0, H - 0.025, 0));
+    g.add(box(W + 0.01, 0.025, 0.012, lorWalnut, 0, H, -D / 2));
+    g.add(box(0.06, 0.01, 0.012, lorBlack, 0, H - 0.07, zf + 0.006));
+    return g;
+  }
+  // Keten dokulu başlıklı karyola 160 × 200: walnut frame on black metal legs (18,8 cm), a walnut headboard with a padded cushion along its top
+  function loretoKaryola(f) {
+    const mat = withFabric(f), g = new THREE.Group(), W = 1.72, L = 2.14, legH = 0.188, hb = -L / 2, z0 = hb + 0.06;
+    [[-1, 0.2], [1, 0.2], [-1, 1.9], [1, 1.9]].forEach(([sx, dz]) => g.add(box(0.03, legH, 0.03, lorBlack, sx * (W / 2 - 0.12), 0, z0 + dz)));
+    g.add(box(W - 0.04, 0.17, L - 0.06, lorWalnut, 0, legH, z0 + (L - 0.06) / 2));
+    g.add(box(W, 0.95 - legH + 0.02, 0.06, lorWalnut, 0, legH - 0.02, hb + 0.03));
+    g.add(rbox(W - 0.2, 0.36, 0.12, 0.05, mat.fabric, 0, 0.56, hb + 0.12));
+    bedding(g, 0.58, z0 + 0.04);
+    return g;
+  }
+  // Perge 3 kapaklı konsol 171,7 × 81,5 × 51 (meşe): plain oak doors with a round finger hole each, on two rounded oak block feet
+  function pergeKonsol() {
+    const g = new THREE.Group(), W = 1.717, H = 0.815, D = 0.51, y0 = 0.15, zf = D / 2, dw = W / 3;
+    for (const sx of [-1, 1]) g.add(rbox(0.12, y0 + 0.02, D - 0.1, 0.04, perOak, sx * (W / 2 - 0.3), 0, 0));
+    g.add(box(W, H - y0, D, perOak, 0, y0, 0));
+    for (let i = 0; i < 3; i++) {
+      const x = -W / 2 + dw * (i + 0.5);
+      if (i) g.add(box(0.004, H - y0 - 0.04, 0.004, marLeg, -W / 2 + dw * i, y0 + 0.02, zf + 0.001));
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 20), marLeg); hole.rotation.x = Math.PI / 2; hole.position.set(x + dw / 2 - 0.06, H - 0.09, zf + 0.001); g.add(hole);
+    }
+    return g;
+  }
+  // Perge MDF ayaklı sabit masa 200 × 76 × 100: racetrack cream top with an oak edge, four square oak legs with aprons
+  function pergeMasa() {
+    const g = new THREE.Group(), H = 0.76;
+    const plate = (w, d, th, m, y) => { const geo = new THREE.ExtrudeGeometry(stadium(d, w), { depth: th, bevelEnabled: false, curveSegments: 40 }); geo.rotateZ(Math.PI / 2).rotateX(-Math.PI / 2); const p = new THREE.Mesh(geo, m); p.position.y = y; return shade(p); };
+    g.add(plate(2.0, 1.0, 0.022, marCream, H - 0.022)); g.add(plate(1.99, 0.99, 0.016, perOak, H - 0.038));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.06, H - 0.038, 0.06, perOak, sx * 0.72, 0, sz * 0.33));
+    for (const sz of [-1, 1]) g.add(box(1.38, 0.07, 0.025, perOak, 0, H - 0.108, sz * 0.33));
+    for (const sx of [-1, 1]) g.add(box(0.025, 0.07, 0.6, perOak, sx * 0.72, H - 0.108, 0));
+    return g;
+  }
+  // Perge şönil sandalye 52 × 83 × 63: seat at 47 cm and a separate rounded shell back (gap between), splayed oak legs (38 cm)
+  function pergeSandalye(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.39;
+    [[-1, 0.19, 0.07], [1, 0.19, 0.07], [-1, -0.19, -0.14], [1, -0.19, -0.14]].forEach(([sx, z, rx]) => g.add(tilted(cyl(0.017, 0.012, legH, perOak, sx * 0.2, 0, z), rx, 0, sx * 0.05)));
+    g.add(rbox(0.5, 0.08, 0.48, 0.035, mat.fabric2, 0, legH, 0.03));
+    const r1 = 0.2, r2 = 0.245, a0 = -Math.PI / 2 - 1.7, a1 = -Math.PI / 2 + 1.7, sh = new THREE.Shape();
+    sh.absarc(0, 0, r2, a0, a1, false); sh.lineTo(r1 * Math.cos(a1), r1 * Math.sin(a1)); sh.absarc(0, 0, r1, a1, a0, true); sh.closePath();
+    const back = prism(sh, 0.24, mat.fabric, 0.57, { bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 }); back.position.z = 0.03; g.add(back);
+    return g;
+  }
+  // Perge şönil bank 112 × 46 × 47,8: a thick cushion on an oak frame, end legs joined by aprons
+  function pergeBank(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.33;
+    for (const sx of [-1, 1]) g.add(box(0.045, legH, 0.4, perOak, sx * 0.5, 0, 0));
+    for (const sz of [-1, 1]) g.add(box(1.0, 0.06, 0.025, perOak, 0, legH - 0.06, sz * 0.19));
+    g.add(box(0.96, 0.02, 0.36, perOak, 0, 0.08, 0));
+    g.add(rbox(1.12, 0.13, 0.478, 0.05, mat.fabric, 0, legH, 0));
+    return g;
+  }
+  // Marsana 3 kapaklı konsol 151 × 79,9 × 47,1: cream body, oak top, a door each side and two drawers in the middle, dark legs
+  function marsanaKonsol() {
+    const g = new THREE.Group(), W = 1.51, H = 0.799, D = 0.471, legH = 0.16, zf = D / 2, top = 0.03, bh = H - legH - top;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(tilted(cyl(0.017, 0.012, legH, marLeg, sx * (W / 2 - 0.07), 0, sz * (D / 2 - 0.06)), sz * -0.06, 0, sx * 0.06));
+    g.add(box(W, bh, D, marCream, 0, legH, 0));
+    g.add(box(W + 0.006, top, D + 0.006, marOak, 0, H - top, 0));
+    const sw = W / 3;
+    for (const sx of [-1, 1]) { g.add(box(sw - 0.008, bh - 0.01, 0.014, marCream, sx * sw, legH + 0.005, zf + 0.007)); knobAt(g, sx * (sw - sw / 2 + 0.04), legH + bh - 0.08, zf + 0.02); }
+    [[0.25, 0.75], [0, 0.25]].forEach(([a, b]) => { g.add(box(sw - 0.008, bh * (b - a) - 0.008, 0.014, marCream, 0, legH + bh * a + 0.004, zf + 0.007)); knobAt(g, 0, legH + bh * (a + b) / 2, zf + 0.02); });
+    return g;
+  }
+  // Marsana sabit masa 180 × 75,3 × 90: cream top, oak aprons, four oak legs
+  function marsanaMasa() {
+    const g = new THREE.Group(), W = 1.8, D = 0.9, H = 0.753;
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, D / 2, 0.03, 'lr', 0.03, marCream, H - 0.03));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.06, H - 0.03, 0.06, marOak, sx * (W / 2 - 0.16), 0, sz * (D / 2 - 0.08)));
+    for (const sz of [-1, 1]) g.add(box(W - 0.32, 0.09, 0.025, marOak, 0, H - 0.12, sz * (D / 2 - 0.08)));
+    for (const sx of [-1, 1]) g.add(box(0.025, 0.09, D - 0.16, marOak, sx * (W / 2 - 0.16), H - 0.12, 0));
+    return g;
+  }
+  // Marsana keten sandalye 44 × 93 × 59: seat at 47 cm, a tall upholstered back with vertical channels, oak legs (38 cm)
+  function marsanaSandalye(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.39;
+    [[-1, 0.17, 0.04], [1, 0.17, 0.04], [-1, -0.19, -0.1], [1, -0.19, -0.1]].forEach(([sx, z, rx]) => g.add(tilted(box(0.03, legH, 0.03, marOak, sx * 0.18, 0, z), rx, 0, 0)));
+    g.add(rbox(0.44, 0.08, 0.46, 0.035, mat.fabric2, 0, legH, 0.02));
+    const back = new THREE.Group();
+    back.add(rbox(0.42, 0.5, 0.07, 0.03, mat.fabric, 0, 0, 0));
+    for (let i = -2; i <= 2; i++) back.add(box(0.006, 0.44, 0.004, mat.fabric2, i * 0.07, 0.03, 0.036));
+    back.position.set(0, 0.43, -0.2); back.rotation.x = -0.1; g.add(back);
+    return g;
+  }
+
+  // ---- Doğtaş Legna (dogtas.com, 29.11.2026): cream fronts with arched grooves and oak legs, like Bohemia in cream; krem upholstery ----
+  const legCream = M(0xe9e3d6, 0.5); legCream.color.convertSRGBToLinear();
+  const recolor = (g, from, to) => { g.traverse(o => { if (o.material === from) o.material = to; }); return g; };
+  // Üçlü (232 × 105 × 83, seat 186 × 62) and ikili (192 × 105 × 83, seat 147 × 62) yataklı koltuk: a boxy body on round oak legs (15 cm),
+  // one long seat at 43 cm, a back channelled in two horizontal seams, low rounded arms (60 cm), a lumbar cushion and two 45 × 45 cushions
+  function legnaSofa(W, seatW, f) {
+    const mat = withFabric(f), g = new THREE.Group(), D = 1.05, legH = 0.15, a = (W - seatW) / 2, sd = 0.62, bd = D - sd - 0.02;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.03, 0.022, legH, mat.oak, sx * (W / 2 - 0.12), 0, sz * (D / 2 - 0.12)));
+    g.add(rbox(W - 0.02, 0.16, D - 0.02, 0.04, mat.fabric, 0, legH, 0));
+    for (const sx of [-1, 1]) g.add(rbox(a, 0.45, D, 0.08, mat.fabric, sx * (W / 2 - a / 2), legH, 0));
+    g.add(rbox(seatW, 0.12, sd, 0.05, mat.fabric2, 0, 0.31, D / 2 - sd / 2 - 0.01));
+    const bz = -D / 2 + bd / 2;
+    g.add(rbox(seatW, 0.52, bd, 0.07, mat.fabric, 0, 0.31, bz));
+    [0.52, 0.67].forEach(y => g.add(box(seatW - 0.06, 0.008, 0.006, mat.fabric2, 0, y, bz + bd / 2 + 0.001)));
+    [[-seatW / 2 + 0.3, 0.45, 0.45, 0.15], [seatW / 2 - 0.3, 0.45, 0.45, -0.15], [0, 0.5, 0.3, 0]].forEach(([x, w, h, ry]) => {
+      const p = rbox(w, h, 0.13, 0.05, mat.fabric2); p.position.set(x, 0.43 + h / 2, bz + bd / 2 + 0.08); p.rotation.set(-0.2, ry, 0); g.add(p);
+    });
+    return g;
+  }
+  // Tekli koltuk 84 × 96 × 97 (seat 58 × 62 at 43): open oak side frames for arms, a thick seat cushion and a tall upholstered back
+  function legnaTekli(f) {
+    const mat = withFabric(f), g = new THREE.Group(), W = 0.84, D = 0.96, fx = W / 2 - 0.04;
+    for (const sx of [-1, 1]) {
+      const x = sx * fx;
+      g.add(box(0.05, 0.6, 0.05, mat.oak, x, 0, D / 2 - 0.08));
+      g.add(box(0.05, 0.6, 0.05, mat.oak, x, 0, -D / 2 + 0.1));
+      g.add(box(0.07, 0.035, D - 0.12, mat.oak, x, 0.6, 0.0));
+      g.add(box(0.04, 0.04, D - 0.2, mat.oak, x, 0.14, 0.0));
+    }
+    for (const sz of [-1, 1]) g.add(box(2 * fx, 0.05, 0.04, mat.oak, 0, 0.22, sz * (D / 2 - 0.1)));
+    g.add(rbox(0.66, 0.16, 0.66, 0.05, mat.fabric2, 0, 0.27, 0.08));
+    const back = rbox(0.68, 0.58, 0.2, 0.08, mat.fabric); back.position.set(0, 0.68, -D / 2 + 0.17); back.rotation.x = -0.12; g.add(back);
+    return g;
+  }
+  // Karyola 160 başlıksız 168,9 × 204,9 × 37,4 with the 160 başlık 184,4 × 6,4 × 123,4: cream upholstered bed on oak legs, the headboard
+  // tufted in a 4 × 2 grid between two oak posts
+  function legnaKaryola() {
+    const g = new THREE.Group(), fab = FAB.dkrem.m, hb = -2.113 / 2, z0 = hb + 0.064;
+    [[-1, 0.12], [1, 0.12], [-1, 1.93], [1, 1.93]].forEach(([sx, dz]) => g.add(cyl(0.024, 0.018, 0.1, mat.oak, sx * 0.76, 0, z0 + dz)));
+    g.add(rbox(1.689, 0.274, 2.049, 0.03, fab[0], 0, 0.1, z0 + 2.049 / 2));
+    for (const sx of [-1, 1]) g.add(box(0.06, 1.234, 0.064, mat.oak, sx * (1.844 / 2 - 0.03), 0, hb + 0.032));
+    g.add(box(1.844 - 0.12, 0.98, 0.05, fab[0], 0, 0.2, hb + 0.032));
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 2; r++) g.add(rbox((1.844 - 0.12) / 4 - 0.02, 0.46, 0.05, 0.03, fab[1], -0.81 + 0.4325 * c + 0.2, 0.22 + r * 0.48, hb + 0.07));
+    bedding(g, 0.6, z0 + 0.03);
+    return g;
+  }
+  // Sabit yemek masası, mermer desenli 180 × 100: marble-look top with rounded corners on two thick oak slab legs and a beam
+  function legnaMasa() {
+    const g = new THREE.Group(), H = 0.755, tt = 0.03;
+    g.add(prism(roundedRect(1.8, 1.0, 0.05), tt, marble, H - tt));
+    for (const sx of [-1, 1]) g.add(rbox(0.1, H - tt, 0.7, 0.02, mat.oak, sx * 0.6, 0, 0));
+    g.add(box(1.1, 0.12, 0.05, mat.oak, 0, H - tt - 0.12, 0));
+    return g;
+  }
+  // Ayakucu puf - bank 117 × 43,8 × 40,3: cushion on oak slab legs with aprons
+  function legnaBank(f) {
+    const mat = withFabric(f), g = new THREE.Group(), H = 0.403, ch = 0.12;
+    for (const sx of [-1, 1]) g.add(rbox(0.06, H - ch, 0.38, 0.015, mat.oak, sx * 0.5, 0, 0));
+    for (const sz of [-1, 1]) g.add(box(1.0, 0.06, 0.025, mat.oak, 0, H - ch - 0.06, sz * 0.18));
+    g.add(rbox(1.17, ch, 0.438, 0.04, mat.fabric, 0, H - ch, 0));
+    return g;
+  }
+
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -1797,6 +2071,36 @@ window.addEventListener('error', e => {
     sofficeDresuar: { name: 'Soffice dresuar / makyaj masası', dims: '105 × 37,5 × 78,9 cm', w: 1.05, d: 0.375, make: sofficeDresuar },
     sofficeMerdiven: { name: 'Soffice merdiven - askılık', dims: '30–68,4 × 4 × 160 cm (duvara yaslı)', w: 0.684, d: 0.3, make: sofficeMerdiven },
     lidya: { name: 'Lidya kitaplık', dims: '100 × 35 × 171,4 cm', w: 1.0, d: 0.35, make: lidya },
+    // Doğtaş Legna: Satış Fiyatı on dogtas.com, 29.11.2026 (before basket discounts); upholstery in krem only
+    legna3: { name: "Legna 3'lü yataklı koltuk", dims: '232 × 105 × 83 cm (oturum 186 × 62)', w: 2.32, d: 1.05, price: 49023.82, url: 'https://www.dogtas.com/legna-uclu-koltuk-yatakli-sonil-dokuma-krem-3120023847', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaSofa(2.32, 1.86, it.color) },
+    legna2: { name: "Legna 2'li yataklı koltuk", dims: '192 × 105 × 83 cm (oturum 147 × 62)', w: 1.92, d: 1.05, price: 42669.17, url: 'https://www.dogtas.com/legna-ikili-yatakli-koltuk-polarli-orme-krem-3120023848', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaSofa(1.92, 1.47, it.color) },
+    legnaTekli: { name: 'Legna berjer (tekli koltuk)', dims: '84 × 96 × 97 cm', w: 0.84, d: 0.96, price: 21079.67, url: 'https://www.dogtas.com/legna-tekli-koltuk-kircilli-dokuma-krem-3120023851', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaTekli(it.color) },
+    legnaDolap: { name: 'Legna 5 kapaklı dolap', dims: '233,7 × 60,4 × 223,4 cm', w: 2.337, d: 0.604, price: 44737.44, url: 'https://www.dogtas.com/legna-5-kapakli-dolap-3200423627', make: () => recolor(wardrobe(2.337, 2.234, 0.604, 5, true), mat.white, legCream) },
+    legnaKaryola: { name: 'Legna karyola 160 + başlık', dims: '184,4 × 211,3 cm, başlık 123,4 cm', w: 1.844, d: 2.113, price: 35377.52, url: 'https://www.dogtas.com/legna-baslik-160-cm-3200423631', make: legnaKaryola },
+    legnaSifonyer: { name: 'Legna şifonyer (geniş)', dims: '105,9 × 47,4 × 80,2 cm', w: 1.059, d: 0.474, price: 17658.38, url: 'https://www.dogtas.com/legna-sifonyer-genis-3200423634', make: () => recolor(cabinet(1.059, 0.802, 0.474, 2), mat.white, legCream) },
+    legnaKomodin: { name: 'Legna komodin', dims: '55 × 43,4 × 49,4 cm', w: 0.55, d: 0.434, price: 7684.34, url: 'https://www.dogtas.com/legna-komodin-3200423636', make: () => recolor(cabinet(0.55, 0.494, 0.434, 1), mat.white, legCream) },
+    legnaKonsol: { name: 'Legna konsol', dims: '202,5 × 47,4 × 80,2 cm', w: 2.025, d: 0.474, price: 23599.52, url: 'https://www.dogtas.com/legna-konsol-3200423618', make: () => recolor(cabinet(2.025, 0.802, 0.474, 4), mat.white, legCream) },
+    legnaMasa: { name: 'Legna sabit masa 180 × 100 (mermer desenli)', dims: '180 × 100 × 75,5 cm', w: 1.8, d: 1.0, price: 20702.53, url: 'https://www.dogtas.com/legna-sabit-yemek-masasi-mermer-desenli-180x100-cm-3200426554', make: legnaMasa },
+    legnaSandalye: { name: 'Legna sandalye', dims: '52 × 54 × 84,5 cm', w: 0.52, d: 0.54, price: 7196.83, url: 'https://www.dogtas.com/legna-sandalye-sonil-krem-3120023862', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => chair(it.color) },
+    legnaBank: { name: 'Legna ayakucu puf - bank', dims: '117 × 43,8 × 40,3 cm', w: 1.17, d: 0.438, price: 6984.81, url: 'https://www.dogtas.com/legna-ayakucu-puf-3200423623', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaBank(it.color) },
+    // Enza Home pieces: current online prices (indirimli) on enzahome.com.tr, 29.11.2026; Ölçü given there as G × Y × D
+    enzaPerge3: { name: "Perge 3'lü yataklı koltuk", dims: "230 × 98 × 86 cm (oturum 184 × 63)", w: 2.3, d: 0.98, price: 33594, url: 'https://www.enzahome.com.tr/tr/perge-kadife-dokulu-3-lu-yatakli-koltuk-p-13677442', fabric: true, fabrics: ['e57001', 'e57004', 'e57002', 'e70501', 'e70502'], defColor: 'e70501', make: it => pergeSofa(2.3, 1.84, it.color, 3) },
+    enzaPerge2: { name: "Perge 2'li koltuk", dims: "204 × 98 × 86 cm (oturum 158 × 63)", w: 2.04, d: 0.98, price: 28794, url: 'https://www.enzahome.com.tr/tr/perge-sonil-dokulu-2-li-koltuk-p-13676960', fabric: true, fabrics: ['e57001', 'e70501', 'e55705', 'e14207'], defColor: 'e57001', make: it => pergeSofa(2.04, 1.58, it.color, 2) },
+    enzaPergeBerjer: { name: "Perge berjer", dims: "66 × 87 × 81 cm", w: 0.66, d: 0.87, price: 13194, url: 'https://www.enzahome.com.tr/tr/perge-kadife-dokulu-berjer-p-13707151', fabric: true, fabrics: ['e70501', 'e70801', 'e11802'], defColor: 'e70501', make: it => pergeBerjer(it.color) },
+    enzaPergeKolsuz: { name: "Perge berjer (kolsuz)", dims: "66 × 81 × 85 cm", w: 0.66, d: 0.81, price: 12594, url: 'https://www.enzahome.com.tr/tr/perge-sonil-dokulu-berjer-kolsuz-p-13695004', fabric: true, fabrics: ['e70801', 'e70501'], defColor: 'e70801', make: it => pergeKolsuz(it.color) },
+    enzaMarDolap: { name: "Marsana 4 kapaklı dolap", dims: "181 × 61 × 222 cm", w: 1.81, d: 0.61, price: 22204.42, url: 'https://www.enzahome.com.tr/tr/marsana-4-kapakli-dolap-p-13863652', make: () => marsanaDolap() },
+    enzaMarKomodin: { name: "Marsana 2 çekmeceli komodin", dims: "53 × 47 × 57 cm", w: 0.53, d: 0.47, price: 6774.5, url: 'https://www.enzahome.com.tr/tr/marsana-2-cekmeceli-komodin-p-13863657', make: marsanaKomodin },
+    enzaMarKaryola: { name: "Marsana başlıklı karyola 160 × 200", dims: "≈ 168 × 216 cm, başlık ≈ 120 cm", w: 1.68, d: 2.16, price: 17035.88, url: 'https://www.enzahome.com.tr/tr/marsana-keten-dokulu-baslikli-karyola-p-13960311', fabric: true, fabrics: ['e71001', 'e57001', 'e70801', 'e70501', 'e14212', 'e13001', 'e55701', 'e17601', 'e19803', 'e18802'], defColor: 'e71001', make: it => marsanaKaryola(it.color) },
+    enzaLorDolap: { name: "Loreto 2 kapaklı dolap", dims: "92 × 62 × 221 cm", w: 0.92, d: 0.62, price: 11555.76, url: 'https://www.enzahome.com.tr/tr/loreto-2-kapakli-dolap-p-1425431', make: loretoDolap },
+    enzaLorKomodin: { name: "Loreto 1 çekmeceli komodin", dims: "57 × 48 × 48 cm", w: 0.57, d: 0.48, price: 7139.58, url: 'https://www.enzahome.com.tr/tr/loreto-1-cekmeceli-komodin-p-1425429', make: loretoKomodin },
+    enzaLorKaryola: { name: "Loreto başlıklı karyola 160 × 200", dims: "≈ 172 × 214 cm, başlık ≈ 95 cm", w: 1.72, d: 2.14, price: 13621.45, url: 'https://www.enzahome.com.tr/tr/loreto-keten-dokulu-baslikli-karyola-p-1467388', fabric: true, fabrics: ['e14212', 'e71001', 'e57001', 'e70801', 'e70501', 'e13001', 'e14211', 'e55701', 'e40119', 'e11804'], defColor: 'e14212', make: it => loretoKaryola(it.color) },
+    enzaPergeKonsol: { name: "Perge 3 kapaklı konsol", dims: "171,7 × 51 × 81,5 cm", w: 1.717, d: 0.51, price: 15702, url: 'https://www.enzahome.com.tr/tr/perge-3-kapakli-konsol-p-13648479', make: pergeKonsol },
+    enzaPergeMasa: { name: "Perge sabit masa (8 kişilik)", dims: "200 × 100 × 76 cm", w: 2, d: 1, price: 12843, url: 'https://www.enzahome.com.tr/tr/perge-mdf-ayakli-sabit-masa-p-13648482', make: pergeMasa },
+    enzaPergeSandalye: { name: "Perge sandalye", dims: "52 × 63 × 83 cm", w: 0.52, d: 0.63, price: 6360, url: 'https://www.enzahome.com.tr/tr/perge-ahsap-ayakli-sonil-kumas-sandalye-p-13772425', fabric: true, fabrics: ['e57001', 'e14212', 'e71001', 'e70801', 'e70501', 'e17601', 'e50701', 'e71002', 'e73101'], defColor: 'e57001', make: it => pergeSandalye(it.color) },
+    enzaPergeBank: { name: "Perge bank", dims: "112 × 47,8 × 46 cm", w: 1.12, d: 0.478, price: 8784, url: 'https://www.enzahome.com.tr/tr/perge-sonil-kumas-bank-p-13679744', fabric: true, fabrics: ['e70801', 'e14212', 'e71001', 'e57001', 'e70501', 'e13009', 'e16007'], defColor: 'e70801', make: it => pergeBank(it.color) },
+    enzaMarKonsol: { name: "Marsana 3 kapaklı konsol", dims: "151 × 47,1 × 79,9 cm", w: 1.51, d: 0.471, price: 12066.58, url: 'https://www.enzahome.com.tr/tr/marsana-3-kapakli-konsol-p-13863659', make: marsanaKonsol },
+    enzaMarMasa: { name: "Marsana sabit masa (6-8 kişilik)", dims: "180 × 90 × 75,3 cm", w: 1.8, d: 0.9, price: 9476.33, url: 'https://www.enzahome.com.tr/tr/marsana-sabit-masa-p-13863661', make: marsanaMasa },
+    enzaMarSandalye: { name: "Marsana sandalye", dims: "44 × 59 × 93 cm", w: 0.44, d: 0.59, price: 4080.64, url: 'https://www.enzahome.com.tr/tr/marsana-ahsap-ayakli-keten-dokulu-sandalye-p-13946886', fabric: true, fabrics: ['e71002', 'e70801', 'e57001', 'e14212', 'e71001', 'e13009', 'e16007'], defColor: 'e71002', make: it => marsanaSandalye(it.color) },
     sofficeAyna: { name: 'Soffice ayna (duvara)', dims: 'Ø 56 × 3 cm, merkezi 135 cm', w: 0.56, d: 0.03, wall: true, make: sofficeAyna }
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
@@ -1833,7 +2137,7 @@ window.addEventListener('error', e => {
     lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
@@ -1851,7 +2155,12 @@ window.addEventListener('error', e => {
   Object.entries({ karyola: 'bed', komodin: 'cabinet', sifonyer: 'cabinet', dolap4: 'cabinet', dolap5: 'cabinet', dolap6: 'cabinet', darsifonyer: 'cabinet', dresuar: 'table', ayna: 'box', boyayna: 'box', lamba: 'box', tvduvar: 'cabinet', besta240: 'cabinet', besta240sol: 'cabinet', marsana: 'cabinet', marsanasol: 'cabinet', benchpuf: 'pouf', makyajpuf: 'pouf', sofa2: 'sofa', sofa3: 'sofa', berjer: 'armchair',
     sehpa: 'coffee', zigon: 'coffee', camasir: 'box', kurutma: 'box', kule: 'box', tvset: 'cabinet', kitaplik: 'shelf', table: 'table', chair: 'chair', konsol: 'cabinet',
     groveSofa: 'sofa', groveSofa2: 'sofa', groveSol: 'sofa', groveAra: 'sofa', groveSag: 'sofa', groveBerjer: 'armchair', sofficeTv: 'cabinet', sofficeRaf: 'shelf', sofficeSehpa: 'coffee', sofficeZigon: 'coffee',
-    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box', lidya: 'shelf' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
+    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box', lidya: 'shelf',
+    enzaPerge3: 'sofa', enzaPerge2: 'sofa', enzaPergeBerjer: 'armchair', enzaPergeKolsuz: 'armchair', enzaMarDolap: 'cabinet', enzaMarKomodin: 'cabinet', enzaMarKaryola: 'bed',
+    enzaLorDolap: 'cabinet', enzaLorKomodin: 'cabinet', enzaLorKaryola: 'bed', enzaPergeKonsol: 'cabinet', enzaPergeMasa: 'table', enzaPergeSandalye: 'chair', enzaPergeBank: 'pouf',
+    enzaMarKonsol: 'cabinet', enzaMarMasa: 'table', enzaMarSandalye: 'chair',
+    legna3: 'sofa', legna2: 'sofa', legnaTekli: 'armchair', legnaDolap: 'cabinet', legnaKaryola: 'bed', legnaSifonyer: 'cabinet', legnaKomodin: 'cabinet', legnaKonsol: 'cabinet',
+    legnaMasa: 'table', legnaSandalye: 'chair', legnaBank: 'pouf' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
   function scaled(g, bw, bd, bh, w, d, h) { g.scale.set(w / bw, h / bh, d / bd); return g; }
   function makeShape(p, f) {
     const w = p.w / 100, d = p.d / 100, h = p.h / 100;
@@ -2095,7 +2404,8 @@ window.addEventListener('error', e => {
     renderer.shadowMap.needsUpdate = true;
   }
   function addItemObject(it) {
-    const cat = CATALOG[it.type], obj = cat.make(it);
+    // A piece with no colour of its own is drawn in its product's default fabric
+    const cat = CATALOG[it.type], obj = cat.make(FAB[it.color] || !cat.defColor ? it : Object.assign({}, it, { color: cat.defColor }));
     obj.userData.itemId = it.id;
     obj.userData.pj = cat.custom ? JSON.stringify(products[cat.id]) : '';
     it.obj = obj; it.fp = makeFootprint();
@@ -2198,7 +2508,7 @@ window.addEventListener('error', e => {
   function renderLegend() {
     const counts = {}, order = [];
     items.forEach(it => {
-      const k = it.type + '|' + (CATALOG[it.type].fabric ? (FAB[it.color] ? it.color : 'ekru') : '');
+      const k = it.type + '|' + (CATALOG[it.type].fabric ? (FAB[it.color] ? it.color : (CATALOG[it.type].defColor || 'ekru')) : '');
       if (!counts[k]) order.push(k);
       counts[k] = (counts[k] || 0) + 1;
     });
@@ -2244,7 +2554,11 @@ window.addEventListener('error', e => {
   function refreshSwatches() {
     const on = !!(selected && CATALOG[selected.type].fabric);
     swatches.hidden = !on;
-    if (on) swatches.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (FAB[selected.color] ? selected.color : 'ekru'))));
+    if (on) {
+      const c = CATALOG[selected.type], allowed = c.fabrics ? c.fabrics : Object.keys(FAB).filter(k => !FAB[k].enza);
+      swatches.querySelectorAll('.sw').forEach(b => { b.style.display = allowed.includes(b.dataset.k) ? '' : 'none'; });
+    }
+    if (on) swatches.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === (FAB[selected.color] ? selected.color : (CATALOG[selected.type].defColor || 'ekru')))));
   }
   // Undo: a snapshot of the layout before each change, kept for this visit and this house only.
   const snap = () => JSON.stringify(items.map(({ id, type, x, z, r, color }) => ({ id, type, x, z, r, color })));
