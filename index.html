@@ -1715,6 +1715,34 @@ window.addEventListener('error', e => {
     return g;
   }
 
+  // Kelebek Lidya kitaplık 100 × 35 × 171,4 (kelebek.com, SKU 3200394563): Aytaşı beyaz body, Nagano meşe top and shelves,
+  // four equal rows whose white dividers alternate left and right (from the product photo), side panels with rounded front edges,
+  // on four splayed bronze metal legs 14,5 cm high
+  const lidWhite = M(0xeeece6, 0.5), lidBack = M(0xe4e5e2, 0.6), lidOak = M(0xb7a184, 0.6), bronze = M(0xa07f52, 0.35, { metalness: 0.7 });
+  [lidWhite, lidBack, lidOak, bronze].forEach(m => m.color.convertSRGBToLinear());
+  function lidya() {
+    const g = new THREE.Group(), W = 1.0, D = 0.35, H = 1.714, legH = 0.145, t = 0.022, tt = 0.022, y0 = legH, inH = H - tt - y0 - t;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const l = cyl(0.012, 0.007, legH, bronze, sx * (W / 2 - 0.07), 0, sz * (D / 2 - 0.06)); l.rotation.set(sz * 0.08, 0, -sx * 0.12); g.add(l);
+    }
+    g.add(box(W - 2 * t, t, D - 0.01, lidWhite, 0, y0, -0.005));                                  // bottom
+    for (const sx of [-1, 1]) {
+      const x = sx * (W / 2 - t / 2);
+      g.add(box(t, H - tt - y0, D - t / 2, lidWhite, x, y0, -t / 4));
+      g.add(cyl(t / 2, t / 2, H - tt - y0, lidWhite, x, y0, D / 2 - t / 2));                     // rounded front edge
+    }
+    g.add(box(W - 2 * t, inH, 0.008, lidBack, 0, y0 + t, -D / 2 + 0.004));
+    const row = inH / 4, sw = W - 2 * t;
+    for (let i = 1; i < 4; i++) g.add(box(sw, 0.02, D - 0.02, lidOak, 0, y0 + t + row * i - 0.01, 0));
+    for (let i = 0; i < 4; i++) {                                                                  // rows from the top: divider left, right, left, right
+      const x = -W / 2 + W * (i % 2 ? 0.66 : 0.35), bottom = H - tt - row * (i + 1);
+      const y = bottom + (i === 3 ? 0 : 0.01), top = H - tt - row * i - (i === 0 ? 0 : 0.01);    // from shelf (or bottom board) to shelf (or top)
+      g.add(box(t, top - y, D - 0.02, lidWhite, x, y, 0));
+    }
+    g.add(sofPlan(-W / 2 - 0.004, W / 2 + 0.004, -D / 2, D / 2 + 0.004, 0.03, 'lr', tt, lidOak, H - tt));
+    return g;
+  }
+
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -1768,6 +1796,7 @@ window.addEventListener('error', e => {
     sofficeKonsol: { name: 'Soffice konsol', dims: '188,5 × 49,5 × 74,5 cm', w: 1.885, d: 0.495, make: sofficeKonsol },
     sofficeDresuar: { name: 'Soffice dresuar / makyaj masası', dims: '105 × 37,5 × 78,9 cm', w: 1.05, d: 0.375, make: sofficeDresuar },
     sofficeMerdiven: { name: 'Soffice merdiven - askılık', dims: '30–68,4 × 4 × 160 cm (duvara yaslı)', w: 0.684, d: 0.3, make: sofficeMerdiven },
+    lidya: { name: 'Lidya kitaplık', dims: '100 × 35 × 171,4 cm', w: 1.0, d: 0.35, make: lidya },
     sofficeAyna: { name: 'Soffice ayna (duvara)', dims: 'Ø 56 × 3 cm, merkezi 135 cm', w: 0.56, d: 0.03, wall: true, make: sofficeAyna }
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
@@ -1800,10 +1829,11 @@ window.addEventListener('error', e => {
     sofficeSandalye: [6189.46, KB + 'soffice-sandalye-pamuk-dokulu-krem-3120017742'], sofficeKollu: [8890.00, KB + 'soffice-sandalye-pamuk-dokulu-krem-3120017739'],
     sofficeBench: [9589.16, KB + 'soffice-bench-puf-pamuk-dokulu-krem-3120017743'], sofficeKonsol: [28887.49, KB + 'soffice-konsol-3200418335'],
     sofficeDresuar: [17188.50, KB + 'soffice-dresuar-makyaj-masasi-3200418337'], sofficeMerdiven: [6789.41, KB + 'soffice-merdiven-askilik-3200420770'],
-    sofficeAyna: [3789.67, KB + 'soffice-ayna-3200419018']
+    sofficeAyna: [3789.67, KB + 'soffice-ayna-3200419018'],
+    lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
@@ -1821,7 +1851,7 @@ window.addEventListener('error', e => {
   Object.entries({ karyola: 'bed', komodin: 'cabinet', sifonyer: 'cabinet', dolap4: 'cabinet', dolap5: 'cabinet', dolap6: 'cabinet', darsifonyer: 'cabinet', dresuar: 'table', ayna: 'box', boyayna: 'box', lamba: 'box', tvduvar: 'cabinet', besta240: 'cabinet', besta240sol: 'cabinet', marsana: 'cabinet', marsanasol: 'cabinet', benchpuf: 'pouf', makyajpuf: 'pouf', sofa2: 'sofa', sofa3: 'sofa', berjer: 'armchair',
     sehpa: 'coffee', zigon: 'coffee', camasir: 'box', kurutma: 'box', kule: 'box', tvset: 'cabinet', kitaplik: 'shelf', table: 'table', chair: 'chair', konsol: 'cabinet',
     groveSofa: 'sofa', groveSofa2: 'sofa', groveSol: 'sofa', groveAra: 'sofa', groveSag: 'sofa', groveBerjer: 'armchair', sofficeTv: 'cabinet', sofficeRaf: 'shelf', sofficeSehpa: 'coffee', sofficeZigon: 'coffee',
-    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
+    sofficeMasaMermer: 'table', sofficeMasaMese: 'table', sofficeSandalye: 'chair', sofficeKollu: 'chair', sofficeBench: 'pouf', sofficeKonsol: 'cabinet', sofficeDresuar: 'table', sofficeMerdiven: 'box', sofficeAyna: 'box', lidya: 'shelf' }).forEach(([k, s]) => { if (CATALOG[k]) CATALOG[k].shape = s; });
   function scaled(g, bw, bd, bh, w, d, h) { g.scale.set(w / bw, h / bh, d / bd); return g; }
   function makeShape(p, f) {
     const w = p.w / 100, d = p.d / 100, h = p.h / 100;
