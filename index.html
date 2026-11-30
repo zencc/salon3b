@@ -2432,7 +2432,7 @@ window.addEventListener('error', e => {
     const { abef } = HOUSES; delete HOUSES.abef; HOUSES.abef = abef;   // keep the menu order: Hilal, VIP Kurtköy, VIP Kurtköy B, Kayışehri
   }
   HOUSES.optimum = {
-    name: 'Optimum', store: 'bohemia-optimum-layout-v1', build: buildOptimum,
+    name: 'Optimum', store: 'bohemia-optimum-layout-v2', build: buildOptimum,     // v2: the flat was flipped left to right
     sub: 'Optimum · 2+1 J2 tipi (E-F Blok) · brüt 121 m² · salon 22,25 m² · eşyalar evin her odasına taşınabilir',
     note: 'Ev, Optimum J2 tipi 2+1 kat planından ölçeklendi: oda alanları plandaki net değerler, duvar, kapı ve pencere yerleri plandan yaklaşık; tavan yüksekliği 2,6 m varsayıldı. Salonla mutfak arasındaki cam bölme ve salonun antreye açık olduğu planın çiziminden yorumlandı. Mutfak tezgâhı, portmanto ve banyo eşyaları sabittir.',
     salon: [0, 3.54, 0, 6.28], bounds: [-0.1, 11.4, -0.1, 7.7],
@@ -2446,6 +2446,18 @@ window.addEventListener('error', e => {
       ['karyola', 904, 310, 1130, 485, 3], ['komodin', 1084, 254, 1130, 310, 3], ['komodin', 1084, 485, 1130, 541, 3]
     ]
   };
+  // The flat is the plan's mirror image (left and right swapped): built from the plan as above, then flipped in loadHouse;
+  // camera, bounds and the default layout are flipped here.
+  {
+    const o = HOUSES.optimum, mx = p => [-p[0], p[1], p[2]];
+    Object.assign(o, {
+      mirror: true,
+      salon: [-o.salon[1], -o.salon[0], o.salon[2], o.salon[3]],
+      bounds: [-o.bounds[1], -o.bounds[0], o.bounds[2], o.bounds[3]],
+      persp: { pos: mx(o.persp.pos), target: mx(o.persp.target) },
+      layout: o.layout.map(([t, x0, y0, x1, y1, r]) => [t, -x1, y0, -x0, y1, (4 - r) % 4])
+    });
+  }
   // A layout mirrored left to right: positions flip and every piece turns to face the mirrored way.
   const mirrorItems = list => list.map(i => Object.assign({}, i, { x: -Number(i.x), r: normR(4 - (Number(i.r) || 0)) }));
   const HOUSE_KEY = 'bohemia-house-v1';
@@ -2482,7 +2494,7 @@ window.addEventListener('error', e => {
   }
   const layoutJson = () => JSON.stringify(items.map(({ type, x, z, r, color }) => ({ type, x, z, r, color })));
   // On the computer, the app's server.js also keeps each house's layout in its data folder; serverOk turns true once it answers.
-  const SERVER_FILE = { orijinal: '', ac: 'ac-blok', acb: 'ac-blok-b', abef: 'abef', optimum: 'optimum' };
+  const SERVER_FILE = { orijinal: '', ac: 'ac-blok', acb: 'ac-blok-b', abef: 'abef', optimum: 'optimum-v2' };
   const apiFor = k => 'api/layout' + (k in SERVER_FILE ? (SERVER_FILE[k] ? '/' + SERVER_FILE[k] : '') : '/' + k);
   let serverOk = false, putTimer = null;
   function pushServer() {
