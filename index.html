@@ -850,6 +850,77 @@ window.addEventListener('error', e => {
     ctx.dims = { W, D, ex0, ex1, yx0, yx1, yz0, top, balX0 };
   }
 
+  // ---------- Optimum: 2+1 J2 tipi (E-F Blok), scaled from the sales plan (about 1,18 cm per pixel; net areas from the plan).
+  // Salon x 0–3,54, z 0–6,28 with the balcony below it; antre and corridor to its right, the two bathrooms above the corridor,
+  // kitchen and oda below it, the yatak odası at the right with a dressing niche beside the ebeveyn banyosu.
+  function buildOptimum(ctx) {
+    const W = 3.54, D = 6.28;
+    roomFloor(0, W, 0, D, 'parke');
+    ctx.places.push({ name: 'Salon', x0: 0, x1: W, z0: 0, z1: D });
+    // Outside walls
+    wall(-T, 9.1, -T, 0, [0, -1], [[3.7, 4.6, 'door']]);                       // entrance at the top of the antre
+    wall(-T, 0, -T, 6.38, [-1, 0]);                                            // salon, no window on this side
+    wall(9.0, 11.4, 0.28, 0.38, [0, -1]);                                      // the yatak odası steps back past the baths
+    wall(11.3, 11.4, 0.28, 6.08, [1, 0]);
+    wall(8.54, 11.4, 5.98, 6.08, [0, 1], [[9.4, 10.8, 'win']]);               // yatak odası window
+    wall(3.54, 8.64, 7.23, 7.33, [0, 1], [[4.2, 5.3, 'win'], [6.7, 7.8, 'win']]); // kitchen and oda windows
+    // Balcony parapet
+    wall(-T, 0, 6.38, 7.7, [-1, 0], [], 1.0);
+    wall(-T, 3.64, 7.6, 7.7, [0, 1], [], 1.0);
+    wall(3.54, 3.64, 7.33, 7.6, [1, 0], [], 1.0);
+    // Inside walls
+    wall(-T, 3.64, 6.28, 6.38, null, [[0.5, 1.9, 'win'], [2.0, 2.9, 'door']]); // salon | balkon: window and balcony door
+    wall(3.54, 3.64, 0, 6.28, null, [[2.15, 3.05, 'pass'], [3.35, 5.6, 'pass']]); // salon | antre (open), salon | kitchen (glass slider)
+    glassPanel(0.02, 2.25, 3.59, 4.475);
+    wall(5.43, 5.53, 0, 1.98);                                                 // portmanto niche | banyo
+    wall(7.4, 7.5, 0, 1.98);                                                   // banyo | eb. banyo
+    wall(9.0, 9.1, 0, 2.08);                                                   // eb. banyo | dressing niche
+    wall(5.43, 9.1, 1.98, 2.08, null, [[6.1, 6.8, 'door'], [8.25, 8.95, 'door']]); // corridor | banyo, eb. banyo
+    wall(7.82, 7.92, 2.08, 3.17, null, [[2.15, 2.95, 'door']]);                // corridor | yatak odası
+    wall(3.64, 8.64, 3.17, 3.27, null, [[3.75, 4.45, 'door'], [6.2, 6.85, 'door']]); // corridor | mutfak, oda
+    wall(6.04, 6.14, 3.27, 7.23);                                              // mutfak | oda
+    wall(8.54, 8.64, 3.27, 7.33);                                              // oda | yatak odası
+
+    door(ctx, 'giriş kapısının', 3.7, 0, [1, 0], [0, 1], 0.9, true, entryDoor);
+    door(ctx, 'balkon kapısının', 2.9, 6.38, [-1, 0], [0, 1], 0.8);           // opens out onto the balcony
+    door(ctx, 'mutfak kapısının', 3.75, 3.27, [1, 0], [0, 1], 0.7);
+    door(ctx, 'oda kapısının', 6.2, 3.27, [1, 0], [0, 1], 0.65);
+    door(ctx, 'banyo kapısının', 6.1, 1.98, [1, 0], [0, -1], 0.7);
+    door(ctx, 'ebeveyn banyosu kapısının', 8.25, 1.98, [1, 0], [0, -1], 0.7);
+    door(ctx, 'yatak odası kapısının', 7.92, 2.15, [0, 1], [1, 0], 0.8);
+
+    const m2 = v => v.toFixed(2).replace('.', ',') + ' m²';
+    addRooms(ctx, [
+      ['Antre', m2(7.83), 'seramik', [[3.64, 7.82, 2.08, 3.17], [3.64, 5.43, 0, 2.08]]],
+      ['Mutfak', m2(9.48), 'seramik', [[3.64, 6.04, 3.27, 7.23]]],
+      ['Oda', m2(9.48), 'parke', [[6.14, 8.54, 3.27, 7.23]]],
+      ['Yatak odası', m2(14.38), 'parke', [[8.64, 11.3, 2.08, 5.98], [9.1, 11.3, 0.38, 2.08], [7.92, 8.64, 2.08, 3.17]]],
+      ['Banyo', m2(3.62), 'tile', [[5.53, 7.4, 0, 1.98]]],
+      ['Eb. banyo', m2(3.2), 'tile', [[7.5, 9.0, 0, 1.98]]],
+      ['Balkon', m2(4.62), 'tile', [[0, W, 6.38, 7.6]]]
+    ]);
+
+    fixture(ctx, 'portmanto', 4.9, 5.43, 0, 1.98, 2.4, mat.white);           // tall white unit in the niche beside the antre
+    // Kitchen: counter along the oda-side wall with the hob and the sink
+    fixture(ctx, 'mutfak tezgâhı', 5.44, 6.04, 3.27, 7.23, 0.86, mat.white);
+    hg.add(box(0.62, 0.04, 3.96, counterTop, 5.73, 0.86, 5.25));
+    hg.add(box(0.45, 0.01, 0.6, mat.dark, 5.74, 0.9, 4.0));
+    hg.add(box(0.42, 0.01, 0.7, steel, 5.75, 0.9, 6.0));
+    hg.add(box(0.35, 0.7, 3.96, mat.white, 5.865, 1.45, 5.25));
+    // Banyo: shower across the back, washbasin on the left wall, WC on the right wall
+    fixture(ctx, 'duş', 5.53, 6.83, 0, 0.75, 0.05, white);
+    glassPanel(1.3, 0.02, 6.18, 0.75);
+    fixture(ctx, 'lavabo', 5.53, 5.98, 1.0, 1.6, 0.85, white);
+    fixture(ctx, 'klozet', 6.95, 7.4, 1.05, 1.43, 0.4, white);
+    hg.add(box(0.18, 0.4, 0.38, white, 7.31, 0.4, 1.24));
+    // Eb. banyo: shower in the back left corner, WC at the back right, washbasin on the left wall
+    fixture(ctx, 'duş', 7.5, 8.3, 0, 0.9, 0.05, white);
+    glassPanel(0.8, 0.02, 7.9, 0.9);
+    fixture(ctx, 'klozet', 8.6, 8.98, 0, 0.55, 0.4, white);
+    hg.add(box(0.38, 0.4, 0.18, white, 8.79, 0.4, 0.09));
+    fixture(ctx, 'lavabo', 7.5, 7.95, 1.05, 1.65, 0.85, white);
+  }
+
   // ---------- House 3: 2+1 A-B-E-F Blok, A tipi, scaled from the sales plan (net areas from the plan).
   // Salon x 0–5,85, z 0–3,93; balkon and mutfak to its right, the two bedrooms to its left, antre, banyo and giriş holü below.
   function buildABEF(ctx) {
@@ -2360,6 +2431,21 @@ window.addEventListener('error', e => {
     });
     const { abef } = HOUSES; delete HOUSES.abef; HOUSES.abef = abef;   // keep the menu order: Hilal, VIP Kurtköy, VIP Kurtköy B, Kayışehri
   }
+  HOUSES.optimum = {
+    name: 'Optimum', store: 'bohemia-optimum-layout-v1', build: buildOptimum,
+    sub: 'Optimum · 2+1 J2 tipi (E-F Blok) · brüt 121 m² · salon 22,25 m² · eşyalar evin her odasına taşınabilir',
+    note: 'Ev, Optimum J2 tipi 2+1 kat planından ölçeklendi: oda alanları plandaki net değerler, duvar, kapı ve pencere yerleri plandan yaklaşık; tavan yüksekliği 2,6 m varsayıldı. Salonla mutfak arasındaki cam bölme ve salonun antreye açık olduğu planın çiziminden yorumlandı. Mutfak tezgâhı, portmanto ve banyo eşyaları sabittir.',
+    salon: [0, 3.54, 0, 6.28], bounds: [-0.1, 11.4, -0.1, 7.7],
+    persp: { pos: [-4.2, 5.4, 8.2], target: [1.77, 0.5, 3.14] },
+    lights: [[1.77, 1.6], [1.77, 4.6], [4.84, 5.2], [7.34, 5.2], [9.97, 3.9], [5.7, 2.6], [6.45, 1.0], [8.25, 1.0]],
+    layout: [
+      ['table', 97, 60, 257, 150, 0],
+      ['chair', 120, 5, 168.5, 60, 0], ['chair', 185, 5, 233.5, 60, 0], ['chair', 120, 150, 168.5, 205, 2], ['chair', 185, 150, 233.5, 205, 2],
+      ['sofa3', 0, 260, 101, 493, 1], ['sehpa', 160, 315, 220, 435, 1],
+      ['table', 364, 430, 454, 590, 1], ['chair', 454, 450, 509, 498.5, 3], ['chair', 454, 520, 509, 568.5, 3],
+      ['karyola', 904, 310, 1130, 485, 3], ['komodin', 1084, 254, 1130, 310, 3], ['komodin', 1084, 485, 1130, 541, 3]
+    ]
+  };
   // A layout mirrored left to right: positions flip and every piece turns to face the mirrored way.
   const mirrorItems = list => list.map(i => Object.assign({}, i, { x: -Number(i.x), r: normR(4 - (Number(i.r) || 0)) }));
   const HOUSE_KEY = 'bohemia-house-v1';
@@ -2396,7 +2482,7 @@ window.addEventListener('error', e => {
   }
   const layoutJson = () => JSON.stringify(items.map(({ type, x, z, r, color }) => ({ type, x, z, r, color })));
   // On the computer, the app's server.js also keeps each house's layout in its data folder; serverOk turns true once it answers.
-  const SERVER_FILE = { orijinal: '', ac: 'ac-blok', acb: 'ac-blok-b', abef: 'abef' };
+  const SERVER_FILE = { orijinal: '', ac: 'ac-blok', acb: 'ac-blok-b', abef: 'abef', optimum: 'optimum' };
   const apiFor = k => 'api/layout' + (k in SERVER_FILE ? (SERVER_FILE[k] ? '/' + SERVER_FILE[k] : '') : '/' + k);
   let serverOk = false, putTimer = null;
   function pushServer() {
