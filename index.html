@@ -1641,14 +1641,27 @@ window.addEventListener('error', e => {
     g.add(box(1.425, 0.813, 0.004, mat.screen, 0, top + lift + 0.009, -0.052));
     return g;
   }
-  // Soffice TV üst ünite 188,5 × 35 × 33,5: open wall shelf, two boards and four dividers, a fluted back in the middle box;
-  // hung with its bottom at 1,50 m, just above a 65" TV standing on the alt ünite.
+  // Soffice TV üst ünite 188,5 × 35 × 33,5 (kelebek.com, from the product photos): two full-width boards with rounded front corners;
+  // between them a narrower body (about 143 cm) set back from the boards' front edge: an oak back, a closed end block at each end
+  // whose reeded front wraps round its rounded outer corner, and a divider in the middle making two open bays.
+  // Hung with its bottom at 1,50 m, just above a 65" TV standing on the alt ünite.
   function sofficeShelf() {
-    const g = new THREE.Group(), W = 1.885, D = 0.35, H = 0.335, t = 0.022, y0 = 1.5;
-    g.add(box(W, t, D, sofOak, 0, y0, 0));
-    g.add(box(W - 0.06, t, D, sofOak, 0, y0 + H - t, 0));
-    [-0.7, -0.12, 0.12, 0.7].forEach(x => g.add(box(t, H - 2 * t, D, sofOak, x, y0 + t, 0)));
-    fluted(g, 0.22, H - 2 * t, 0, y0 + t, -D / 2 + 0.02);
+    const g = new THREE.Group(), W = 1.885, D = 0.35, H = 0.335, t = 0.025, y0 = 1.5, R = 0.05;
+    const bw = 1.43, bd = 0.3, ew = 0.12, Re = 0.06, bh = H - 2 * t, by = y0 + t, zb = -D / 2, zf = zb + bd, p = 0.028;
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, D / 2, R, 'lr', t, sofOak, y0));                 // bottom board
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, D / 2, R, 'lr', t, sofOak, y0 + H - t));         // top board
+    g.add(box(bw, bh, 0.016, sofOak, 0, by, zb + 0.008));                                 // back
+    g.add(box(0.022, bh, bd, sofOak, 0, by, zb + bd / 2));                                // middle divider
+    // end blocks, built for the right and mirrored for the left
+    for (const s of [-1, 1]) {
+      const e = new THREE.Group(), xo = bw / 2, xi = xo - ew, hy = bh - 0.004;
+      e.add(sofPlan(xi, xo, zb, zf, Re, 'r', bh, sofOak, by));
+      const n = Math.max(1, Math.round((ew - Re) / p));
+      for (let i = 0; i < n; i++) reed(e, xi + 0.004 + (ew - Re - 0.004) / n * (i + 0.5), zf, 0, hy, by + 0.002);
+      const nArc = Math.round(Re * Math.PI / 2 / p);
+      for (let i = 0; i < nArc; i++) { const f = (i + 0.5) / nArc * Math.PI / 2; reed(e, xo - Re + Re * Math.sin(f), zf - Re + Re * Math.cos(f), f, hy, by + 0.002); }
+      e.scale.x = s; g.add(e);
+    }
     return g;
   }
   function roundedRect(w, d, r) {
