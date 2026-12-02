@@ -2110,24 +2110,30 @@ window.addEventListener('error', e => {
     bedding(g, 0.6, z0 + 0.03);
     return g;
   }
-  // Komodin 55 × 43,4 × 49,4 (from its product photo): an oak top and an oak base board around a white body whose front corners are
-  // rounded, an open niche over a drawer with an oak finger pull, on four thick round oak legs
-  function legnaKomodin() {
-    const g = new THREE.Group(), W = 0.55, D = 0.434, H = 0.494, legH = 0.12, bt = 0.02, tt = 0.03, R = 0.05, zf = D / 2;
-    const y0 = legH + bt, y1 = H - tt, nicheH = 0.12, sw = 0.06;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.028, 0.028, legH, mat.oak, sx * (W / 2 - 0.1), 0, sz * (D / 2 - 0.09)));
+  // Legna cases (from the product photos): an oak top and an oak base board around a white body whose front corners are rounded,
+  // drawers set in with an oak finger pull at the top of each, an optional open niche at the top, on four thick round oak legs.
+  // Komodin 55 × 43,4 × 49,4: niche over one drawer. Şifonyer geniş 105,9 × 47,4 × 80,2: three drawers.
+  function legnaCase(W, D, H, legH, nDrawers, nicheH) {
+    const g = new THREE.Group(), bt = 0.02, tt = 0.03, R = 0.05, zf = D / 2, sw = 0.06;
+    const y0 = legH + bt, y1 = H - tt, lx = W / 2 - Math.min(0.12, W * 0.18);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.028, 0.028, legH, mat.oak, sx * lx, 0, sz * (D / 2 - 0.09)));
     g.add(sofPlan(-W / 2, W / 2, -D / 2, zf, R, 'lr', bt, mat.oak, legH));
     g.add(sofPlan(-W / 2, -W / 2 + sw, -D / 2, zf, R, 'l', y1 - y0, legCream, y0));
     g.add(sofPlan(W / 2 - sw, W / 2, -D / 2, zf, R, 'r', y1 - y0, legCream, y0));
     g.add(box(W - 2 * sw, y1 - y0, 0.02, legCream, 0, y0, -D / 2 + 0.01));
-    g.add(box(W - 2 * sw, 0.02, D - 0.03, legCream, 0, y1 - nicheH - 0.02, -0.005));                  // niche floor
-    const dh = y1 - nicheH - 0.02 - y0;
-    g.add(box(W - 2 * sw, dh, D - 0.05, legCream, 0, y0, -0.02));                                    // drawer box
-    g.add(box(W - 2 * sw - 0.012, dh - 0.012, 0.018, legCream, 0, y0 + 0.006, zf - 0.016));             // drawer front, set in
-    g.add(box(0.08, 0.022, 0.022, mat.oak, 0, y0 + dh - 0.03, zf - 0.002));                            // finger pull
+    const yd = nicheH ? y1 - nicheH - 0.02 : y1;
+    if (nicheH) g.add(box(W - 2 * sw, 0.02, D - 0.03, legCream, 0, yd, -0.005));                       // niche floor
+    g.add(box(W - 2 * sw, yd - y0, D - 0.05, legCream, 0, y0, -0.02));                                   // drawer carcass
+    const dh = (yd - y0) / nDrawers;
+    for (let i = 0; i < nDrawers; i++) {
+      const y = y0 + dh * i;
+      g.add(box(W - 2 * sw - 0.012, dh - 0.012, 0.018, legCream, 0, y + 0.006, zf - 0.016));          // drawer front, set in
+      g.add(box(0.08, 0.022, 0.022, mat.oak, 0, y + dh - 0.03, zf - 0.002));                            // finger pull
+    }
     g.add(sofPlan(-W / 2, W / 2, -D / 2, zf + 0.004, R, 'lr', tt, mat.oak, y1));
     return g;
   }
+  const legnaKomodin = () => legnaCase(0.55, 0.434, 0.494, 0.12, 1, 0.12);
   // Sabit yemek masası, mermer desenli 180 × 100 × 75,5 (dogtas.com product photo): a white marble-look top with grey veins over an oak
   // edge band, its outline a soft cushion shape (rounded corners, sides bowed out a little), on two thick oak pedestals with fully
   // rounded ends, set in from the table ends; no beam between them
@@ -2300,6 +2306,31 @@ window.addEventListener('error', e => {
     const b = rbox(0.62, 0.89 - 0.35, 0.16, 0.07, mat.fabric); b.position.set(0, (0.35 + 0.89) / 2, -0.32); b.rotation.x = -0.1; g.add(b);
     return g;
   }
+  // Legna konsol 202,5 × 47,4 × 80,2 (dogtas.com): cream body with rounded front ends, an oak top and bottom board, two doors with an
+  // arch in relief, two drawers on the right, small oak handles, on four round oak legs (230 mm up to the body).
+  function legnaKonsol() {
+    const g = new THREE.Group(), W = 2.025, D = 0.474, H = 0.802, R = 0.1, y0 = 0.23, yt = H - 0.022, oak = M(0xc8a272, 0.6), seam = M(0xb3ab9e, 0.8);
+    oak.color.convertSRGBToLinear(); seam.color.convertSRGBToLinear();
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.024, 0.018, y0 - 0.02, oak, sx * (W / 2 - 0.26), 0, sz * (D / 2 - 0.09)));
+    g.add(sofPlan(-W / 2 + 0.01, W / 2 - 0.01, -D / 2 + 0.01, D / 2 - 0.01, R, 'lr', 0.02, oak, y0 - 0.02));     // bottom board
+    g.add(sofPlan(-W / 2, W / 2, -D / 2, D / 2, R, 'lr', yt - y0, legCream, y0));                                  // body
+    g.add(sofPlan(-W / 2 - 0.005, W / 2 + 0.005, -D / 2, D / 2 + 0.008, R + 0.005, 'lr', 0.022, oak, yt));        // top
+    const x0 = -W / 2 + R, x1 = W / 2 - R, xd = x0 + (x1 - x0) * 0.616, zf = D / 2 + 0.001, fh = yt - y0 - 0.02, fy = y0 + 0.01, dw = (xd - x0) / 2;
+    [x0, x0 + dw, xd, x1].forEach(x => g.add(box(0.004, fh, 0.004, seam, x, fy, zf)));
+    [fy, fy + fh].forEach(y => g.add(box(x1 - x0, 0.004, 0.004, seam, (x0 + x1) / 2, y - 0.002, zf)));
+    g.add(box(x1 - xd, 0.004, 0.004, seam, (xd + x1) / 2, fy + fh / 2 - 0.002, zf));
+    // arches in relief on the doors, open at the bottom
+    const aw = dw - 0.12, ah = fh - 0.1, r = aw / 2, t = 0.012, s = new THREE.Shape();
+    s.moveTo(-r, 0); s.lineTo(-r, ah - r); s.absarc(0, ah - r, r, Math.PI, 0, true); s.lineTo(r, 0); s.lineTo(r - t, 0);
+    s.lineTo(r - t, ah - r); s.absarc(0, ah - r, r - t, 0, Math.PI, false); s.lineTo(-r + t, 0); s.lineTo(-r, 0);
+    for (let i = 0; i < 2; i++) {
+      const m = shade(new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false, curveSegments: 24 }), legCream));
+      m.position.set(x0 + dw * (i + 0.5), fy + 0.05, D / 2); g.add(m);
+      g.add(box(0.014, 0.075, 0.018, oak, x0 + dw - (i ? -0.025 : 0.025), fy + fh - 0.13, D / 2 + 0.009));       // door handles at the meeting edge
+      g.add(box(0.075, 0.014, 0.018, oak, (xd + x1) / 2, fy + fh / 2 * (2 - i) - 0.04, D / 2 + 0.009));         // drawer handles
+    }
+    return g;
+  }
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -2361,9 +2392,9 @@ window.addEventListener('error', e => {
     legnaTekli: { name: 'Legna berjer (tekli koltuk)', dims: '84 × 96 × 97 cm', w: 0.84, d: 0.96, price: 21079.67, url: 'https://www.dogtas.com/legna-tekli-koltuk-kircilli-dokuma-krem-3120023851', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaTekli(it.color) },
     legnaDolap: { name: 'Legna 5 kapaklı dolap', dims: '233,7 × 60,4 × 223,4 cm', w: 2.337, d: 0.604, price: 44737.44, url: 'https://www.dogtas.com/legna-5-kapakli-dolap-3200423627', make: () => recolor(wardrobe(2.337, 2.234, 0.604, 5, true), mat.white, legCream) },
     legnaKaryola: { name: 'Legna karyola 160 + başlık', dims: '184,4 × 211,3 cm, başlık 123,4 cm', w: 1.844, d: 2.113, price: 35377.52, url: 'https://www.dogtas.com/legna-baslik-160-cm-3200423631', make: legnaKaryola },
-    legnaSifonyer: { name: 'Legna şifonyer (geniş)', dims: '105,9 × 47,4 × 80,2 cm', w: 1.059, d: 0.474, price: 17658.38, url: 'https://www.dogtas.com/legna-sifonyer-genis-3200423634', make: () => recolor(cabinet(1.059, 0.802, 0.474, 2), mat.white, legCream) },
+    legnaSifonyer: { name: 'Legna şifonyer (geniş)', dims: '105,9 × 47,4 × 80,2 cm', w: 1.059, d: 0.474, price: 17658.38, url: 'https://www.dogtas.com/legna-sifonyer-genis-3200423634', make: () => legnaCase(1.059, 0.474, 0.802, 0.17, 3, 0) },
     legnaKomodin: { name: 'Legna komodin', dims: '55 × 43,4 × 49,4 cm', w: 0.55, d: 0.434, price: 7684.34, url: 'https://www.dogtas.com/legna-komodin-3200423636', make: legnaKomodin },
-    legnaKonsol: { name: 'Legna konsol', dims: '202,5 × 47,4 × 80,2 cm', w: 2.025, d: 0.474, price: 23599.52, url: 'https://www.dogtas.com/legna-konsol-3200423618', make: () => recolor(cabinet(2.025, 0.802, 0.474, 4), mat.white, legCream) },
+    legnaKonsol: { name: 'Legna konsol', dims: '202,5 × 47,4 × 80,2 cm (2 kapak, 2 çekmece)', w: 2.025, d: 0.474, price: 24767.7, url: 'https://www.dogtas.com/legna-konsol-3200423618', make: legnaKonsol },
     legnaMasa: { name: 'Legna sabit masa 180 × 100 (mermer desenli)', dims: '180 × 100 × 75,5 cm', w: 1.8, d: 1.0, price: 20702.53, url: 'https://www.dogtas.com/legna-sabit-yemek-masasi-mermer-desenli-180x100-cm-3200426554', make: legnaMasa },
     legnaSandalye: { name: 'Legna sandalye', dims: '52 × 54 × 84,5 cm', w: 0.52, d: 0.54, price: 7196.83, url: 'https://www.dogtas.com/legna-sandalye-sonil-krem-3120023862', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => chair(it.color) },
     legnaBank: { name: 'Legna ayakucu puf - bank', dims: '117 × 43,8 × 40,3 cm', w: 1.17, d: 0.438, price: 6984.81, url: 'https://www.dogtas.com/legna-ayakucu-puf-3200423623', fabric: true, fabrics: ['dkrem'], defColor: 'dkrem', make: it => legnaBank(it.color) },
