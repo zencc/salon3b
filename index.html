@@ -2216,8 +2216,7 @@ window.addEventListener('error', e => {
     geo.translate(0, 0, -(t - 2 * b) / 2); return shade(new THREE.Mesh(geo, m));
   }
 
-  // Sofa families: Klem (thick rounded arms, conical oak legs), Klem Slim (narrow square arms), Carle (deep, blocky, on a hidden plinth),
-  // Nyra (rounded arms, cylinder legs). legH legs, seat = seat top, H = back cushion top, arm = arm top, ar = arm rounding, bt = back frame top
+  // Sofa families: Klem (thick rounded arms, conical oak legs), Klem Slim (narrow square arms), Carle, Nyra. legH legs, seat = seat top, H = back cushion top, arm = arm top, ar = arm rounding, bt = back frame top
   const NS = {
     klem: { legH: 0.16, seat: 0.43, H: 0.84, arm: 0.62, ar: 0.09, D: 0.91, sd: 0.59, bt: 0.7, leg: 'cone' },
     slim: { legH: 0.16, seat: 0.43, H: 0.84, arm: 0.62, ar: 0.025, D: 0.91, sd: 0.59, bt: 0.7, leg: 'cone' },
@@ -2245,37 +2244,9 @@ window.addEventListener('error', e => {
     for (let i = 0; i < nb; i++) nBack(g, mat, s, iw / nb - 0.01, x0 + iw / nb * (i + 0.5), -D / 2 + bf + 0.09);
     return g;
   }
-  // Seat platform without back or arms over x0..x1, z0..z1 (a chaise end)
-  function nPlatform(g, mat, s, x0, x1, z0, z1) {
-    nFeet(g, s, x0, x1, z0, z1);
-    g.add(rbox(x1 - x0, s.seat - 0.13 - s.legH, z1 - z0, 0.03, mat.fabric, (x0 + x1) / 2, s.legH, (z0 + z1) / 2));
-    g.add(rbox(x1 - x0 - 0.01, 0.13, z1 - z0 - 0.01, 0.04, mat.fabric2, (x0 + x1) / 2, s.seat - 0.13, (z0 + z1) / 2));
-  }
   function nSofa(st, W, a, n, f, nb) {
     const s = NS[st], mat = withFabric(f), g = nRun(mat, s, W, a, a, n, nb);
     if (st === 'nyra') [-1, 1].forEach(sx => { const p = rbox(0.5, 0.3, 0.12, 0.05, mat.fabric2); p.position.set(sx * 0.42, s.seat + 0.2, -s.D / 2 + 0.36); p.rotation.x = -0.2; g.add(p); });
-    return g;
-  }
-  // Sofa with a chaise on the right (uzanmalı / dinlenmeli), W × L overall; the chaise is as wide as the last seat and the right arm
-  function nChaiseSofa(st, W, L, a, n, f, full) {
-    const s = NS[st], mat = withFabric(f), g = new THREE.Group(), D = s.D, oz = -(L - D) / 2;
-    const run = nRun(mat, s, W, a, a, n); run.position.z = oz; g.add(run);
-    nPlatform(g, mat, s, full ? -W / 2 : W / 2 - a - (W - 2 * a) / n, W / 2, oz + D / 2, L / 2);
-    return g;
-  }
-  // L köşe Wx × Wz: a run along the back with the left arm, a corner seat, and a run down the right side ending in an arm
-  function nCorner(st, Wx, Wz, a, nA, nB, f) {
-    const s = NS[st], mat = withFabric(f), g = new THREE.Group(), D = s.D, bf = D - 0.01 - s.sd - 0.18, bk = bf + 0.18;
-    const A = nRun(mat, s, Wx - D, a, 0, nA); A.position.set(-Wx / 2 + (Wx - D) / 2, 0, -Wz / 2 + D / 2); g.add(A);
-    const B = nRun(mat, s, Wz - D, 0, a, nB); B.rotation.y = -Math.PI / 2; B.position.set(Wx / 2 - D / 2, 0, -Wz / 2 + D + (Wz - D) / 2); g.add(B);
-    const cx = Wx / 2 - D / 2, cz = -Wz / 2 + D / 2, sw = D - bk;
-    nFeet(g, s, cx - D / 2, cx + D / 2, cz - D / 2, cz + D / 2);
-    g.add(rbox(D - 0.01, s.seat - 0.13 - s.legH, D - 0.01, 0.03, mat.fabric, cx, s.legH, cz));
-    g.add(rbox(sw - 0.01, 0.13, sw - 0.01, 0.04, mat.fabric2, cx - D / 2 + sw / 2, s.seat - 0.13, cz + D / 2 - sw / 2));
-    g.add(rbox(D, s.bt - s.seat + 0.13, bf, 0.03, mat.fabric, cx, s.seat - 0.13, cz - D / 2 + bf / 2));
-    g.add(rbox(bf, s.bt - s.seat + 0.13, D - bf, 0.03, mat.fabric, cx + D / 2 - bf / 2, s.seat - 0.13, cz + bf / 2));
-    nBack(g, mat, s, sw, cx - D / 2 + sw / 2, cz - D / 2 + bf + 0.09);
-    nBack(g, mat, s, sw - 0.18, cx + D / 2 - bf - 0.09, cz + D / 2 - (sw - 0.18) / 2, -Math.PI / 2);
     return g;
   }
 
@@ -2302,31 +2273,6 @@ window.addEventListener('error', e => {
     g.add(box(0.5, 0.03, 0.48, nOakDark, 0, 0.38, 0.02));
     g.add(rbox(0.5, 0.08, 0.47, 0.03, mat.fabric, 0, 0.41, 0.03));
     const b = rbox(0.5, 0.3, 0.07, 0.03, mat.fabric2); b.position.set(0, 0.67, -0.23); b.rotation.x = -0.12; g.add(b);
-    return g;
-  }
-  // Modsy berjer 81 × 80 × 86: tall back, low arms, seat at 40 on conical legs
-  function modsyBerjer(f) {
-    const mat = withFabric(f), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nCone(g, sx * 0.3, sz * 0.29, 0.16);
-    g.add(rbox(0.66, 0.12, 0.74, 0.04, mat.fabric, 0, 0.16, 0.02));
-    g.add(rbox(0.57, 0.12, 0.6, 0.05, mat.fabric2, 0, 0.28, 0.09));
-    for (const sx of [-1, 1]) g.add(rbox(0.11, 0.36, 0.7, 0.05, mat.fabric, sx * 0.35, 0.22, 0.04));
-    const b = rbox(0.74, 0.62, 0.14, 0.06, mat.fabric); b.position.set(0, 0.55, -0.3); b.rotation.x = -0.12; g.add(b);
-    return g;
-  }
-  // Nyra berjer 85 × 83 × 77: round tub chair, the back higher than the arms, on short oak legs
-  function nyraBerjer(f) {
-    const mat = withFabric(f), g = new THREE.Group(), back = -Math.PI / 2;
-    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; nCone(g, 0.3 * Math.cos(a), 0.3 * Math.sin(a), 0.12, nOak, 0.025); }
-    g.add(prism(nCircle(0.4), 0.21, mat.fabric, 0.12));
-    // the shell rises smoothly from the arms (58 cm) to the back (77 cm); round ends on the arms
-    const N = 28, span = 2.0;
-    for (let i = 0; i < N; i++) {
-      const a0 = back - span + 2 * span * i / N, a1 = a0 + 2 * span / N + 0.004, u = (a0 + a1) / 2 - back, top = 0.58 + 0.19 * Math.max(0, 1 - (u / span) ** 2);
-      g.add(prism(arcBand(0.42, 0.29, a0, a1), top - 0.12, mat.fabric, 0.12));
-    }
-    for (const sx of [-1, 1]) { const a = back + sx * span; g.add(cyl(0.065, 0.065, 0.46, mat.fabric, 0.355 * Math.cos(a), 0.12, 0.355 * Math.sin(a))); }
-    const c = prism(nCircle(0.31), 0.1, mat.fabric2, 0.33); c.position.z = 0.04; g.add(c);
     return g;
   }
 
@@ -2609,22 +2555,7 @@ window.addEventListener('error', e => {
     normodKlem2: { name: "Klem ikili koltuk", dims: "198 × 91 × 84 cm (oturum 154 × 59)", w: 1.98, d: 0.91, shape: 'sofa', price: 38620, url: "https://normod.com/products/klem-ikili-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => nSofa('klem', 1.98, 0.22, 2, it.color) },
     normodKlemSlim3: { name: "Klem Slim üçlü koltuk", dims: "210 × 91 × 84 cm (oturum 180 × 59)", w: 2.1, d: 0.91, shape: 'sofa', price: 39640, url: "https://normod.com/products/klem-slim-uclu-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngri', make: it => nSofa('slim', 2.1, 0.15, 2, it.color) },
     normodKlemSlim2: { name: "Klem Slim ikili koltuk", dims: "184 × 91 × 84 cm (oturum 154 × 59)", w: 1.84, d: 0.91, shape: 'sofa', price: 36800, url: "https://normod.com/products/klem-slim-ikili-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nblush', make: it => nSofa('slim', 1.84, 0.15, 2, it.color) },
-    normodCarle3: { name: "Carle üçlü koltuk", dims: "257 × 106,5 × 80 cm (oturum 210 × 71)", w: 2.57, d: 1.065, shape: 'sofa', price: 81300, url: "https://normod.com/products/carle-uclu-koltuk-cift-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nhaki', make: it => nSofa('carle', 2.57, 0.235, 2, it.color) },
-    normodCarleS3: { name: "Carle Small üçlü koltuk", dims: "217 × 106,5 × 80 cm", w: 2.17, d: 1.065, shape: 'sofa', price: 70200, url: "https://normod.com/products/carle-small-uclu-koltuk-cift-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nhardal', make: it => nSofa('carle', 2.17, 0.135, 2, it.color) },
-    normodNyra3: { name: "Nyra yataklı üçlü koltuk", dims: "240 × 100 × 89 cm (oturum 190 × 63)", w: 2.4, d: 1.0, shape: 'sofa', price: 65890, url: "https://normod.com/products/nyra-yatakli-uclu-koltuk-silindir-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ncagla', make: it => nSofa('nyra', 2.4, 0.25, 1, it.color, 2) },
-    normodKlemTekli: { name: "Klem tekli koltuk", dims: "108 × 91 × 84 cm", w: 1.08, d: 0.91, shape: 'armchair', price: 26430, url: "https://normod.com/products/klem-tekli-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nvanilya', make: it => nSofa('klem', 1.08, 0.22, 1, it.color) },
-    normodKlemSlimTekli: { name: "Klem Slim tekli koltuk", dims: "94 × 91 × 84 cm", w: 0.94, d: 0.91, shape: 'armchair', price: 24610, url: "https://normod.com/products/klem-slim-tekli-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nblush', make: it => nSofa('slim', 0.94, 0.15, 1, it.color) },
-    normodKlemDinlenme: { name: "Klem dinlenme koltuğu", dims: "126 × 171 × 84 cm", w: 1.26, d: 1.71, shape: 'armchair', price: 35890, url: "https://normod.com/products/klem-tekli-dinlenme-koltugu-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nvanilya', make: it => nChaiseSofa('klem', 1.26, 1.71, 0.22, 1, it.color, true) },
-    normodCarleTekli: { name: "Carle tekli koltuk", dims: "152 × 106,5 × 80 cm", w: 1.52, d: 1.065, shape: 'armchair', price: 49700, url: "https://normod.com/products/carle-tekli-koltuk-cift-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => nSofa('carle', 1.52, 0.235, 1, it.color) },
-    normodCarleSTekli: { name: "Carle Small tekli koltuk", dims: "132 × 106,5 × 80 cm", w: 1.32, d: 1.065, shape: 'armchair', price: 44150, url: "https://normod.com/products/carle-small-tekli-koltuk-cift-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nhardal', make: it => nSofa('carle', 1.32, 0.135, 1, it.color) },
     normodLevyBerjer: { name: "Levy meşe berjer", dims: "63 × 80 × 78 cm", w: 0.63, d: 0.8, shape: 'armchair', price: 28740, url: "https://normod.com/products/levy-mese-berjer-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngecemavisi', make: it => levyBerjer(it.color) },
-    normodModsy: { name: "Modsy berjer", dims: "81 × 80 × 86 cm", w: 0.81, d: 0.8, shape: 'armchair', price: 22310, url: "https://normod.com/products/modsy-kadife-berjer-ahsap-ayak", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkiremit', make: it => modsyBerjer(it.color) },
-    normodNyraBerjer: { name: "Nyra berjer", dims: "85 × 83 × 77 cm", w: 0.85, d: 0.84, shape: 'armchair', price: 18590, url: "https://normod.com/products/nyra-berjer-kadife", fabric: true, fabrics: ["nekru", "nespresso", "nhaki", "nkiremit", "nvanilya", "ncagla"], defColor: 'nhaki', make: it => nyraBerjer(it.color) },
-    normodKlemKose280: { name: "Klem 280 × 171 uzanmalı köşe", dims: "280 × 171 × 84 cm", w: 2.8, d: 1.71, shape: 'sofa', price: 64230, url: "https://normod.com/products/klem-280-x-171-kose-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => nChaiseSofa('klem', 2.8, 1.71, 0.22, 3, it.color) },
-    normodKlemSlimKose266: { name: "Klem Slim 266 × 171 uzanmalı köşe", dims: "266 × 171 × 84 cm", w: 2.66, d: 1.71, shape: 'sofa', price: 62410, url: "https://normod.com/products/klem-slim-266-x-171-kose-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkiremit', make: it => nChaiseSofa('slim', 2.66, 1.71, 0.15, 3, it.color) },
-    normodKlemKose290: { name: "Klem 290 × 290 L köşe", dims: "290 × 290 × 84 cm", w: 2.9, d: 2.9, shape: 'sofa', price: 97070, url: "https://normod.com/products/klem-290-x-290-kose-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => nCorner('klem', 2.9, 2.9, 0.22, 2, 2, it.color) },
-    normodCarleKose234: { name: "Carle 234 × 234 L köşe", dims: "234 × 234 × 80 cm", w: 2.34, d: 2.34, shape: 'sofa', price: 113480, url: "https://normod.com/products/carle-234-x-234-kose-ci̇ft-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ncagla', make: it => nCorner('carle', 2.34, 2.34, 0.235, 1, 1, it.color) },
-    normodCarleKose303: { name: "Carle 303 × 160 dinlenmeli köşe", dims: "303 × 161 × 80 cm", w: 3.03, d: 1.61, shape: 'sofa', price: 102410, url: "https://normod.com/products/carle-303-x-160-dinlenmeli-kose-cift-kollu-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngecemavisi', make: it => nChaiseSofa('carle', 3.03, 1.61, 0.235, 3, it.color) },
     normodKlemPuf: { name: "Klem puf", dims: "80 × 80 × 43 cm", w: 0.8, d: 0.8, shape: 'pouf', price: 13950, url: "https://normod.com/products/klem-moduler-puf-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkiremit', make: it => klemPuf(it.color, 0.8, 0.8) },
     normodKlemBench: { name: "Klem bench", dims: "120 × 43 × 43 cm", w: 1.2, d: 0.43, shape: 'pouf', price: 14540, url: "https://normod.com/products/klem-bench-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nhardal', make: it => klemPuf(it.color, 1.2, 0.43) },
     normodNoracKarePuf: { name: "Norac kare puf", dims: "54 × 54 × 45 cm", w: 0.54, d: 0.54, shape: 'pouf', price: 7250, url: "https://normod.com/products/norac-kare-puf-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nespresso', make: it => noracPuf(it.color) },
