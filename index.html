@@ -333,8 +333,8 @@ window.addEventListener('error', e => {
     FAB['e' + code] = { name, hex, enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
   });
   { const c = new THREE.Color('#dfdbd3'); FAB.dkrem = { name: 'Krem (Legna)', hex: '#dfdbd3', enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] }; }
-  // Normod kumaşları (kadife, pamuklu kadife, doğal doku fildişi); colours estimated from the normod.com product photos (02.12.2026)
-  [['nblush', 'Blush (kadife)', '#cfaea3'], ['nbozgri', 'Boz gri (kadife)', '#56585a'], ['nbutter', 'Butter (kadife)', '#dccb9f'], ['nekru', 'Ekru (kadife)', '#ddd3c4'], ['nespresso', 'Espresso (kadife)', '#4f3b33'], ['ngecemavisi', 'Gece mavisi (kadife)', '#22344e'], ['ngri', 'Gri (kadife)', '#a9a8a4'], ['nhaki', 'Haki (kadife)', '#5b5634'], ['nhardal', 'Hardal (kadife)', '#b48a1e'], ['nkaramel', 'Karamel (kadife)', '#a27a4c'], ['nkiremit', 'Kiremit (kadife)', '#a33c1e'], ['nkulgri', 'Kül gri (kadife)', '#8c8782'], ['ntasgri', 'Taş gri (kadife)', '#8e8c88'], ['ntas', 'Taş (kadife)', '#c9c1b4'], ['nvanilya', 'Vanilya (kadife)', '#e7dcc4'], ['ncagla', 'Çağla yeşili (kadife)', '#9ca692'], ['nkuf', 'Küf yeşili (pamuklu kadife)', '#8d9878'], ['nlemon', 'Lemon zest (pamuklu kadife)', '#d6c55c'], ['nruby', 'Ruby (pamuklu kadife)', '#7c2b36'], ['nsedef', 'Sedef (pamuklu kadife)', '#e2d5ca'], ['ntruf', 'Trüf (pamuklu kadife)', '#5c4b42'], ['nfildisi', 'Fildişi (doğal doku)', '#e9e2d4']].forEach(([k, name, hex]) => {
+  // Normod kadife kumaşları; colours estimated from the normod.com product photos (02.12.2026)
+  [['nblush', 'Blush (kadife)', '#cfaea3'], ['nbozgri', 'Boz gri (kadife)', '#56585a'], ['nbutter', 'Butter (kadife)', '#dccb9f'], ['nekru', 'Ekru (kadife)', '#ddd3c4'], ['nespresso', 'Espresso (kadife)', '#4f3b33'], ['ngecemavisi', 'Gece mavisi (kadife)', '#22344e'], ['ngri', 'Gri (kadife)', '#a9a8a4'], ['nhaki', 'Haki (kadife)', '#5b5634'], ['nhardal', 'Hardal (kadife)', '#b48a1e'], ['nkaramel', 'Karamel (kadife)', '#a27a4c'], ['nkiremit', 'Kiremit (kadife)', '#a33c1e'], ['nkulgri', 'Kül gri (kadife)', '#8c8782'], ['ntasgri', 'Taş gri (kadife)', '#8e8c88'], ['ntas', 'Taş (kadife)', '#c9c1b4'], ['nvanilya', 'Vanilya (kadife)', '#e7dcc4'], ['ncagla', 'Çağla yeşili (kadife)', '#9ca692']].forEach(([k, name, hex]) => {
     const c = new THREE.Color(hex).convertSRGBToLinear(); FAB[k] = { name, hex, enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
   });
   const baseMat = mat;
@@ -2193,28 +2193,9 @@ window.addEventListener('error', e => {
 
 
   // ---- Normod (normod.com, 02.12.2026): sizes and prices from the product pages, shapes from the product photos.
-  // Wood pieces in açık meşe (Marn Lake in koyu, Linn / Rend in Artizan ceviz görünümlü, Förn / Fior in Nordik meşe görünümlü).
-  const nOak = M(0xc9a274, 0.6), nOakDark = M(0x5a4032, 0.6), nWalnut = M(0x7a5a44, 0.6), nNordik = M(0xd2b48c, 0.6),
-    nMarn = M(0x3e2f2a, 0.45), nMetal = M(0x2a2421, 0.4, { metalness: 0.5 }), nGroove = M(0x2a2018, 0.8);
-  [nOak, nOakDark, nWalnut, nNordik, nMarn, nMetal, nGroove].forEach(m => m.color.convertSRGBToLinear());   // colours as on the site
+  const nOak = M(0xc9a274, 0.6), nOakDark = M(0x5a4032, 0.6);
+  [nOak, nOakDark].forEach(m => m.color.convertSRGBToLinear());   // colours as on the site
   const nCone = (g, x, z, h, m = nOak, r = 0.022) => g.add(cyl(r, r * 0.6, h, m, x, 0, z));
-  // A tapered leg standing at (x, z), its foot splayed outwards by ax / az (radians)
-  function nLeg(g, m, x, z, h, rt, rb, ax = 0, az = 0) { const l = cyl(rt, rb, h, m, x, 0, z); l.rotation.set(ax, 0, az); g.add(l); }
-  const nCircle = r => { const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); return s; };
-  // Ring sector in plan (0 = +x, -π/2 = back), outer radius Ro, inner Ri
-  function arcBand(Ro, Ri, a0, a1) { const s = new THREE.Shape(); s.absarc(0, 0, Ro, a0, a1, false); s.absarc(0, 0, Ri, a1, a0, true); return s; }
-  // Pebble-shaped top a × b half-axes, wider at -x (k = how much)
-  function pebble(a, b, k = 0.15) {
-    const s = new THREE.Shape();
-    for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, x = a * Math.cos(t), z = b * Math.sin(t) * (1 - k * Math.cos(t)); i ? s.lineTo(x, z) : s.moveTo(x, z); }
-    return s;
-  }
-  // Front-facing panel w × h × t with rounded corners (radius R), centred
-  function nPanel(w, h, t, R, m) {
-    const b = Math.min(0.03, t / 3), geo = new THREE.ExtrudeGeometry(roundedRect(w - 2 * b, h - 2 * b, Math.max(0.01, R - b)),
-      { depth: t - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 16 });
-    geo.translate(0, 0, -(t - 2 * b) / 2); return shade(new THREE.Mesh(geo, m));
-  }
 
   // Sofa families: Klem (thick rounded arms, conical oak legs), Klem Slim (narrow square arms), Carle, Nyra. legH legs, seat = seat top, H = back cushion top, arm = arm top, ar = arm rounding, bt = back frame top
   const NS = {
@@ -2267,203 +2248,10 @@ window.addEventListener('error', e => {
     const b = rbox(0.55, 0.44, 0.12, 0.04, mat.fabric2); b.position.set(0, 0.6, -0.27); b.rotation.x = -0.25; g.add(b);
     return g;
   }
-  function levySandalye(f) {
-    const mat = withFabric(f), g = new THREE.Group();
-    levyFrame(g, nOakDark, 0.57, 0.6, 0.685, 0.85);
-    g.add(box(0.5, 0.03, 0.48, nOakDark, 0, 0.38, 0.02));
-    g.add(rbox(0.5, 0.08, 0.47, 0.03, mat.fabric, 0, 0.41, 0.03));
-    const b = rbox(0.5, 0.3, 0.07, 0.03, mat.fabric2); b.position.set(0, 0.67, -0.23); b.rotation.x = -0.12; g.add(b);
-    return g;
-  }
 
-  // Bazalı karyola for a 160 × 200 mattress: W × L overall, upholstered frame top at k on 11 cm legs, headboard hb high, t thick, corner radius R
-  function nBed(f, W, L, hb, k, t, R) {
-    const mat = withFabric(f), g = new THREE.Group(), z0 = -L / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.022, 0.022, 0.11, nOakDark, sx * (W / 2 - 0.1), 0, sz * (L / 2 - 0.1)));
-    g.add(rbox(W, k - 0.11, L - t, 0.04, mat.fabric, 0, 0.11, t / 2));
-    const h = nPanel(W, hb - 0.11, t, R, mat.fabric); h.position.set(0, 0.11 + (hb - 0.11) / 2, z0 + t / 2); g.add(h);
-    bedding(g, k + 0.16, z0 + t);
-    return g;
-  }
-  // Norac ahşap karyola 170,5 × 210,5, başlık 107: oak posts, rails and a head panel with a rounded top rail
-  function noracKaryola() {
-    const g = new THREE.Group(), W = 1.705, L = 2.105, z0 = -L / 2, p = 0.055;
-    for (const sx of [-1, 1]) {
-      g.add(rbox(p, 1.07, p, 0.012, nOak, sx * (W / 2 - p / 2), 0, z0 + p / 2));
-      g.add(rbox(p, 0.62, p, 0.012, nOak, sx * (W / 2 - p / 2), 0, L / 2 - p / 2));
-      g.add(box(0.03, 0.2, L - 2 * p, nOak, sx * (W / 2 - 0.03), 0.27, 0));
-    }
-    g.add(box(W - 2 * p, 0.12, 0.025, nOak, 0, 0.27, z0 + p / 2));
-    g.add(box(W - 2 * p, 0.4, 0.02, nOak, 0, 0.58, z0 + p / 2));
-    g.add(rbox(W + 0.02, 0.035, 0.07, 0.012, nOak, 0, 1.0, z0 + p / 2));
-    g.add(box(W - 2 * p, 0.25, 0.025, nOak, 0, 0.27, L / 2 - p / 2));
-    bedding(g, 0.62, z0 + p);
-    return g;
-  }
-  // Carcass W × H × D standing at y0 with drawer fronts / open niches listed bottom → top ([kind, share]); a dark groove over each drawer
-  function nCase(g, W, H, D, m, y0, rows, t = 0.02) {
-    const ih = H - y0 - 2 * t, tot = rows.reduce((a, r) => a + r[1], 0);
-    for (const sx of [-1, 1]) g.add(box(t, H - y0, D, m, sx * (W / 2 - t / 2), y0, 0));
-    g.add(box(W, t, D, m, 0, H - t, 0)); g.add(box(W - 2 * t, t, D, m, 0, y0, 0));
-    g.add(box(W - 2 * t, ih, 0.012, m, 0, y0 + t, -D / 2 + 0.006));
-    let y = y0 + t;
-    rows.forEach(([k, s]) => {
-      const hh = s / tot * ih;
-      if (k === 'd') { g.add(box(W - 2 * t - 0.004, hh - 0.006, D - 0.02, m, 0, y + 0.002, 0.008)); g.add(box(W - 2 * t, 0.006, 0.004, nGroove, 0, y + hh - 0.008, D / 2 - 0.0)); }
-      y += hh;
-    });
-  }
-  function rendCase(W, rows) { const g = new THREE.Group(); g.add(box(W - 0.08, 0.06, 0.39, nGroove, 0, 0, -0.01)); nCase(g, W, rows.length > 2 ? 0.9 : 0.5, 0.45, nWalnut, 0.06, rows); return g; }
-  function linnCase(W, H, D, rows) {
-    const g = new THREE.Group(); nCase(g, W, H, D, nWalnut, 0.03, rows);
-    for (const sx of [-1, 1]) g.add(box(0.02, 0.025, D, nWalnut, sx * (W / 2 - 0.01), H, 0));
-    g.add(box(W, 0.025, 0.02, nWalnut, 0, H, -D / 2 + 0.01));
-    g.add(box(W - 0.06, 0.03, D - 0.06, nGroove, 0, 0, 0));
-    return g;
-  }
-  // Norac şifonyer / komodin: oak case between four square posts, a round rail across the back and sides above the top
-  function noracCase(W, D, rows) {
-    const g = new THREE.Group(), H = 0.76, p = 0.04;
-    nCase(g, W - 2 * p, H - 0.04, D, nOak, 0.1, rows);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(p, H + 0.06, p, nOak, sx * (W / 2 - p / 2), 0, sz * (D / 2 - p / 2)));
-    const bar = (len, x, z, ry) => { const c = cyl(0.012, 0.012, len, nOak); c.rotation.set(0, ry, Math.PI / 2); c.position.set(x, H + 0.045, z); g.add(c); };
-    bar(W - 2 * p, 0, -D / 2 + p / 2, 0);
-    for (const sx of [-1, 1]) bar(D - 2 * p, sx * (W / 2 - p / 2), 0, Math.PI / 2);
-    return g;
-  }
-  // Lyno konsol / TV ünitesi: rounded front corners, four doors, two sled feet
-  function lynoCase(W, H, D, legH) {
-    const g = new THREE.Group(), R = 0.07;
-    g.add(sofPlan(-W / 2, W / 2, -D / 2, D / 2, R, 'lr', H - legH - 0.025, nOak, legH));
-    g.add(sofPlan(-W / 2 - 0.006, W / 2 + 0.006, -D / 2, D / 2 + 0.006, R + 0.006, 'lr', 0.025, nOak, H - 0.025));
-    for (let i = 1; i < 4; i++) g.add(box(0.004, H - legH - 0.06, 0.004, nGroove, -W / 2 + W / 4 * i, legH + 0.02, D / 2 + 0.001));
-    for (const sx of [-1, 1]) g.add(box(0.06, legH, D - 0.12, nOak, sx * (W / 2 - 0.28), 0, 0));
-    return g;
-  }
-  // Marn Lake TV ünitesi 182 × 47 × 57 (koyu): softly rounded body with four doors on a set-back black plinth
-  function marnTv() {
-    const g = new THREE.Group(), W = 1.82, D = 0.47, H = 0.57, legH = 0.09;
-    g.add(box(W - 0.3, legH, D - 0.12, nMetal, 0, 0, 0));
-    g.add(rbox(W, H - legH, D, 0.02, nMarn, 0, legH, 0));
-    for (let i = 1; i < 4; i++) g.add(box(0.004, H - legH - 0.03, 0.004, nGroove, -W / 2 + W / 4 * i, legH + 0.015, D / 2 + 0.001));
-    return g;
-  }
 
-  // Lyno masa: softly rounded top on four splayed round oak legs (açılır: with the leaf seam across the middle)
-  function lynoMasa(W, D, ext) {
-    const g = new THREE.Group(), h = 0.76, t = 0.03;
-    g.add(prism(roundedRect(W, D, Math.min(0.28, D * 0.32)), t, nOak, h - t));
-    g.add(box(W - 0.46, 0.06, D - 0.34, nOak, 0, h - t - 0.06, 0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nLeg(g, nOak, sx * (W / 2 - 0.22), sz * (D / 2 - 0.18), h - t, 0.026, 0.018, -sz * 0.07, sx * 0.07);
-    if (ext) g.add(box(0.004, 0.002, D - 0.04, nGroove, 0, h, 0));
-    return g;
-  }
-  // Förn yemek masası 185 × 90 × 75,3: long rounded top on two rounded slab pedestals
-  function fornMasa() {
-    const g = new THREE.Group(), h = 0.753, t = 0.03;
-    g.add(prism(roundedRect(1.85, 0.9, 0.42), t, nNordik, h - t));
-    for (const sx of [-1, 1]) g.add(rbox(0.09, h - t, 0.56, 0.035, nNordik, sx * 0.52, 0, 0));
-    return g;
-  }
-  function roaSandalye(f) {
-    const mat = withFabric(f), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nLeg(g, nOak, sx * 0.18, sz * 0.18, 0.42, 0.018, 0.013, -sz * 0.05, sx * 0.05);
-    g.add(rbox(0.45, 0.085, 0.45, 0.035, mat.fabric, 0, 0.41, 0.02));
-    for (const sx of [-1, 1]) g.add(box(0.025, 0.22, 0.025, nOak, sx * 0.13, 0.48, -0.2));
-    const b = rbox(0.45, 0.22, 0.07, 0.03, mat.fabric2); b.position.set(0, 0.725, -0.215); b.rotation.x = -0.08; g.add(b);
-    return g;
-  }
-  function vennSandalye(f) {
-    const mat = withFabric(f), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nLeg(g, nOak, sx * 0.17, sz * 0.15, 0.4, 0.016, 0.012, -sz * 0.06, sx * 0.06);
-    g.add(rbox(0.46, 0.07, 0.44, 0.03, mat.fabric, 0, 0.39, 0.01));
-    const b = rbox(0.44, 0.36, 0.06, 0.03, mat.fabric2); b.position.set(0, 0.62, -0.2); b.rotation.x = -0.15; g.add(b);
-    return g;
-  }
-  // Suen 55 × 48 × 85: curved upholstered shell on thin dark metal legs
-  function suenSandalye(f) {
-    const mat = withFabric(f), g = new THREE.Group(), back = -Math.PI / 2;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nLeg(g, nMetal, sx * 0.19, sz * 0.17, 0.42, 0.007, 0.007, -sz * 0.08, sx * 0.08);
-    const s = prism(nCircle(0.24), 0.07, mat.fabric, 0.42); s.scale.set(1.08, 1, 0.92); s.position.z = 0.02; g.add(s);
-    const b = prism(arcBand(0.25, 0.215, back - 1.25, back + 1.25), 0.37, mat.fabric2, 0.48); b.scale.set(1.08, 1, 0.92); b.position.z = 0.02; g.add(b);
-    return g;
-  }
 
-  function klemPuf(f, W, D) {
-    const s = NS.klem, mat = withFabric(f), g = new THREE.Group();
-    nFeet(g, s, -W / 2, W / 2, -D / 2, D / 2);
-    g.add(rbox(W, 0.14, D, 0.03, mat.fabric, 0, 0.16, 0));
-    g.add(rbox(W - 0.01, 0.13, D - 0.01, 0.045, mat.fabric2, 0, 0.3, 0));
-    return g;
-  }
-  function noracPuf(f, round) {
-    const mat = withFabric(f), g = new THREE.Group();
-    if (!round) { g.add(rbox(0.54, 0.45, 0.54, 0.09, mat.fabric, 0, 0, 0)); return g; }
-    g.add(prism(nCircle(0.275), 0.33, mat.fabric, 0));
-    [0.005, 0.325].forEach(y => { const p = new THREE.Mesh(new THREE.TorusGeometry(0.272, 0.007, 8, 48), mat.fabric2); p.rotation.x = Math.PI / 2; p.position.y = y; g.add(p); });
-    return g;
-  }
-  function carlePuf(f) { const mat = withFabric(f), g = new THREE.Group(); g.add(box(0.93, 0.025, 0.93, nOakDark, 0, 0, 0)); g.add(rbox(1.05, 0.375, 1.05, 0.06, mat.fabric, 0, 0.025, 0)); return g; }
-  function roaBench(f) {
-    const mat = withFabric(f), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) nLeg(g, nOak, sx * 0.46, sz * 0.16, 0.375, 0.02, 0.014, -sz * 0.05, sx * 0.05);
-    g.add(box(0.98, 0.05, 0.38, nOak, 0, 0.325, 0));
-    g.add(rbox(1.06, 0.12, 0.45, 0.04, mat.fabric, 0, 0.375, 0));
-    return g;
-  }
-  function lynoBench() {
-    const g = new THREE.Group();
-    g.add(prism(roundedRect(1.2, 0.375, 0.12), 0.035, nOak, 0.42));
-    for (const sx of [-1, 1]) g.add(rbox(0.05, 0.42, 0.28, 0.015, nOak, sx * 0.42, 0, 0));
-    return g;
-  }
 
-  // Marn Lake orta sehpa 100 × 100 × 40 (koyu): tray top with a raised rim on four board legs
-  function marnSehpa() {
-    const g = new THREE.Group(), W = 1.0, h = 0.4, rim = roundedRect(W, W, 0.05);
-    g.add(prism(roundedRect(W, W, 0.05), 0.03, nMarn, h - 0.045));
-    rim.holes.push(roundedRect(W - 0.05, W - 0.05, 0.03)); g.add(prism(rim, 0.015, nMarn, h - 0.015));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.05, h - 0.045, 0.26, nMarn, sx * 0.3, 0, sz * 0.22));
-    return g;
-  }
-  // Mandel orta sehpa (pebble top, a slab leg at the wide end, two round legs at the narrow end) and yan sehpa
-  function mandelOrta(W = 1.2, D = 0.65, h = 0.4) {
-    const g = new THREE.Group();
-    g.add(prism(pebble(W / 2, D / 2), 0.035, nOak, h - 0.035));
-    g.add(rbox(0.04, h - 0.035, D * 0.46, 0.015, nOak, -W / 2 + 0.18, 0, 0));
-    for (const sz of [-1, 1]) g.add(cyl(0.03, 0.03, h - 0.035, nOak, W / 2 - 0.2, 0, sz * D * 0.17));
-    return g;
-  }
-  function mandelYan() { const g = new THREE.Group(), t = mandelOrta(0.5, 0.4, 0.5); t.rotation.y = Math.PI / 2; g.add(t); return g; }
-  function mandelSet() {
-    const g = new THREE.Group(), a = mandelOrta(); a.position.set(-0.2, 0, 0.09); g.add(a);
-    const b = mandelYan(); b.position.set(0.55, 0, -0.16); g.add(b);
-    return g;
-  }
-  // Norac orta / yan sehpa: round top, a smaller round shelf low down, four legs
-  function noracSehpa(Rt, Rb, h) {
-    const g = new THREE.Group();
-    g.add(prism(nCircle(Rt), 0.03, nOak, h - 0.03));
-    g.add(prism(nCircle(Rb), 0.025, nOak, 0.1));
-    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, r = Rb + 0.015; g.add(cyl(0.017, 0.017, h - 0.03, nOak, r * Math.cos(a), 0, r * Math.sin(a))); }
-    return g;
-  }
-  function noracSet() {
-    const g = new THREE.Group(), a = noracSehpa(0.36, 0.24, 0.4); a.position.x = -0.24; g.add(a);
-    const b = noracSehpa(0.24, 0.18, 0.45); b.position.set(0.36, 0, -0.12); g.add(b);
-    return g;
-  }
-  // Fior orta sehpa Ø 100 × 32: round top on four half-moon board legs that reach 3,5 cm beyond the edge
-  function fiorSehpa() {
-    const g = new THREE.Group(), h = 0.32, t = 0.025, yt = h - t;
-    g.add(prism(nCircle(0.5), t, nNordik, yt));
-    const sh = new THREE.Shape(); sh.moveTo(0.26, 0); sh.lineTo(0.26, yt); sh.lineTo(0.535, yt); sh.absellipse(0.33, yt, 0.205, yt, 0, -Math.PI / 2, true); sh.lineTo(0.26, 0);
-    for (let i = 0; i < 4; i++) {
-      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 16 }); geo.translate(0, 0, -0.02);
-      const l = shade(new THREE.Mesh(geo, nNordik)); l.rotation.y = Math.PI / 4 + i * Math.PI / 2; g.add(l);
-    }
-    return g;
-  }
 
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
@@ -2556,43 +2344,6 @@ window.addEventListener('error', e => {
     normodKlemSlim3: { name: "Klem Slim üçlü koltuk", dims: "210 × 91 × 84 cm (oturum 180 × 59)", w: 2.1, d: 0.91, shape: 'sofa', price: 39640, url: "https://normod.com/products/klem-slim-uclu-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngri', make: it => nSofa('slim', 2.1, 0.15, 2, it.color) },
     normodKlemSlim2: { name: "Klem Slim ikili koltuk", dims: "184 × 91 × 84 cm (oturum 154 × 59)", w: 1.84, d: 0.91, shape: 'sofa', price: 36800, url: "https://normod.com/products/klem-slim-ikili-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nblush', make: it => nSofa('slim', 1.84, 0.15, 2, it.color) },
     normodLevyBerjer: { name: "Levy meşe berjer", dims: "63 × 80 × 78 cm", w: 0.63, d: 0.8, shape: 'armchair', price: 28740, url: "https://normod.com/products/levy-mese-berjer-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngecemavisi', make: it => levyBerjer(it.color) },
-    normodKlemPuf: { name: "Klem puf", dims: "80 × 80 × 43 cm", w: 0.8, d: 0.8, shape: 'pouf', price: 13950, url: "https://normod.com/products/klem-moduler-puf-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkiremit', make: it => klemPuf(it.color, 0.8, 0.8) },
-    normodKlemBench: { name: "Klem bench", dims: "120 × 43 × 43 cm", w: 1.2, d: 0.43, shape: 'pouf', price: 14540, url: "https://normod.com/products/klem-bench-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nhardal', make: it => klemPuf(it.color, 1.2, 0.43) },
-    normodNoracKarePuf: { name: "Norac kare puf", dims: "54 × 54 × 45 cm", w: 0.54, d: 0.54, shape: 'pouf', price: 7250, url: "https://normod.com/products/norac-kare-puf-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nespresso', make: it => noracPuf(it.color) },
-    normodNoracYuvarlakPuf: { name: "Norac yuvarlak puf", dims: "Ø 55 × 33 cm", w: 0.55, d: 0.55, shape: 'pouf', price: 7240, url: "https://normod.com/products/norac-yuvarlak-puf-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngecemavisi', make: it => noracPuf(it.color, true) },
-    normodCarlePuf: { name: "Carle puf", dims: "105 × 105 × 40 cm", w: 1.05, d: 1.05, shape: 'pouf', price: 21820, url: "https://normod.com/products/carle-puf-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => carlePuf(it.color) },
-    normodRoaBench: { name: "Roa meşe bench", dims: "106 × 45 × 49,5 cm", w: 1.06, d: 0.45, shape: 'pouf', price: 11970, url: "https://normod.com/products/roa-bench-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkaramel', make: it => roaBench(it.color) },
-    normodLynoBench: { name: "Lyno meşe bench", dims: "120 × 37,5 × 45,5 cm", w: 1.2, d: 0.375, shape: 'pouf', price: 12990, url: "https://normod.com/products/lyno-mese-bench", make: lynoBench },
-    normodLynoMasa160: { name: "Lyno sabit masa 160 × 97", dims: "160 × 97 × 76 cm", w: 1.6, d: 0.97, shape: 'table', price: 43490, url: "https://normod.com/products/lyno-sabit-masa", make: () => lynoMasa(1.6, 0.97) },
-    normodLynoAcilir160: { name: "Lyno açılır masa 160 × 97", dims: "160 (açılınca 200) × 97 × 76 cm", w: 1.6, d: 0.97, shape: 'table', price: 54990, url: "https://normod.com/products/lyno-acilir-masa", make: () => lynoMasa(1.6, 0.97, true) },
-    normodLynoMasa140: { name: "Lyno sabit masa 140 × 77", dims: "140 × 77 × 76 cm", w: 1.4, d: 0.77, shape: 'table', price: 36990, url: "https://normod.com/products/lyno-dogal-ahsap-sabit-masa-77x140-cm", make: () => lynoMasa(1.4, 0.77) },
-    normodFornMasa: { name: "Förn yemek masası", dims: "185 × 90 × 75,3 cm", w: 1.85, d: 0.9, shape: 'table', price: 23490, url: "https://normod.com/products/forn-yemek-masasi", make: fornMasa },
-    normodRoaSandalye: { name: "Roa meşe sandalye", dims: "45 × 50 × 83,5 cm", w: 0.45, d: 0.5, shape: 'chair', price: 10990, url: "https://normod.com/products/roa-mese-sandalye-pamuklu-kadife", fabric: true, fabrics: ["nkuf", "nlemon", "nruby", "nsedef", "ntruf"], defColor: 'nkuf', make: it => roaSandalye(it.color) },
-    normodLevySandalye: { name: "Levy meşe kollu sandalye", dims: "57 × 60 × 85 cm", w: 0.57, d: 0.6, shape: 'chair', price: 21980, url: "https://normod.com/products/levy-mese-sandalye-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nekru', make: it => levySandalye(it.color) },
-    normodVennSandalye: { name: "Venn meşe sandalye", dims: "46 × 40 × 81 cm (sitedeki ölçü)", w: 0.46, d: 0.46, shape: 'chair', price: 8170, url: "https://normod.com/products/venn-sandalye-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ncagla', make: it => vennSandalye(it.color) },
-    normodSuenSandalye: { name: "Suen metal ayaklı sandalye", dims: "55 × 48 × 85 cm", w: 0.55, d: 0.48, shape: 'chair', price: 9490, url: "https://normod.com/products/suen-metal-ayakli-sandalye-dogal-doku", fabric: true, fabrics: ["nfildisi"], defColor: 'nfildisi', make: it => suenSandalye(it.color) },
-    normodLynoKonsol: { name: "Lyno masif meşe konsol", dims: "182 × 47 × 76,5 cm", w: 1.82, d: 0.47, shape: 'cabinet', price: 79990, url: "https://normod.com/products/lyno-masif-mese-konsol", make: () => lynoCase(1.82, 0.765, 0.47, 0.1) },
-    normodLynoTv: { name: "Lyno masif meşe TV ünitesi", dims: "182 × 47 × 56,5 cm", w: 1.82, d: 0.47, shape: 'cabinet', price: 74990, url: "https://normod.com/products/lyno-masif-mese-tv-unitesi", make: () => lynoCase(1.82, 0.565, 0.47, 0.1) },
-    normodMarnTv: { name: "Marn Lake TV ünitesi (koyu)", dims: "182 × 47 × 57 cm", w: 1.82, d: 0.47, shape: 'cabinet', price: 62990, url: "https://normod.com/products/marn-lake-tv-unitesi", make: marnTv },
-    normodMarnSehpa: { name: "Marn Lake orta sehpa (koyu)", dims: "100 × 100 × 40 cm", w: 1.0, d: 1.0, shape: 'coffee', price: 28990, url: "https://normod.com/products/marn-lake-orta-sehpa", make: marnSehpa },
-    normodMandelSehpa: { name: "Mandel orta sehpa (medium)", dims: "120 × 65 × 40 cm", w: 1.2, d: 0.65, shape: 'coffee', price: 21690, url: "https://normod.com/products/mandel-orta-sehpa-medium", make: () => mandelOrta() },
-    normodMandelYan: { name: "Mandel yan sehpa", dims: "40 × 50 × 50 cm", w: 0.4, d: 0.5, shape: 'coffee', price: 12990, url: "https://normod.com/products/mandel-yan-sehpa", make: mandelYan },
-    normodMandelSet: { name: "Mandel ikili orta sehpa takımı (medium)", dims: "orta 120 × 65 × 40 + yan 40 × 50 × 50 cm", w: 1.55, d: 0.82, shape: 'coffee', price: 34680, url: "https://normod.com/products/mandel-i̇kili-orta-sehpa-seti-medium", make: mandelSet },
-    normodNoracSehpa: { name: "Norac orta sehpa", dims: "Ø 72 × 40 cm (alt tabla Ø 48)", w: 0.72, d: 0.72, shape: 'coffee', price: 14990, url: "https://normod.com/products/norac-masif-mese-orta-sehpa", make: () => noracSehpa(0.36, 0.24, 0.4) },
-    normodNoracYan: { name: "Norac yan sehpa", dims: "Ø 48 × 45 cm (alt tabla Ø 36)", w: 0.48, d: 0.48, shape: 'coffee', price: 10990, url: "https://normod.com/products/norac-masif-mese-yan-sehpa", make: () => noracSehpa(0.24, 0.18, 0.45) },
-    normodNoracSet: { name: "Norac ikili orta sehpa takımı", dims: "orta Ø 72 × 40 + yan Ø 48 × 45 cm", w: 1.2, d: 0.84, shape: 'coffee', price: 25980, url: "https://normod.com/products/norac-masif-mese-i̇kili-orta-sehpa-takimi", make: noracSet },
-    normodFior: { name: "Fior orta sehpa", dims: "Ø 100 × 32 cm (ayaklarla 107)", w: 1.07, d: 1.07, shape: 'coffee', price: 5395, url: "https://normod.com/products/fior-orta-sehpa", make: fiorSehpa },
-    normodKlemKaryola: { name: "Klem bazalı karyola 160 × 200", dims: "201 × 238 cm, başlık 119, kasa 42 cm", w: 2.01, d: 2.38, shape: 'bed', price: 55750, url: "https://normod.com/products/klem-dosemeli-karyola-160-x-200-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nkaramel', make: it => nBed(it.color, 2.01, 2.38, 1.19, 0.42, 0.2, 0.3) },
-    normodKlemSlimKaryola: { name: "Klem Slim bazalı karyola 160 × 200", dims: "174 × 226 cm, başlık 115, kasa 41 cm", w: 1.74, d: 2.26, shape: 'bed', price: 47020, url: "https://normod.com/products/klem-slim-dosemeli-karyola-160-x-200-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nespresso', make: it => nBed(it.color, 1.74, 2.26, 1.15, 0.41, 0.12, 0.12) },
-    normodSoleKaryola: { name: "Sole bazalı karyola 160 × 200", dims: "176 × 226 cm, başlık 117, kasa 41 cm", w: 1.76, d: 2.26, shape: 'bed', price: 51160, url: "https://normod.com/products/sole-cift-kisilik-bazali-karyola-160x200-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "nhaki", "nhardal", "nkaramel", "nkiremit", "ntasgri", "nvanilya", "ncagla"], defColor: 'nvanilya', make: it => nBed(it.color, 1.76, 2.26, 1.17, 0.41, 0.12, 0.45) },
-    normodNoracKaryola: { name: "Norac ahşap karyola 160 × 200", dims: "170,5 × 210,5 cm, başlık 107 cm", w: 1.705, d: 2.105, shape: 'bed', price: 64990, url: "https://normod.com/products/norac-ahsap-karyola", make: noracKaryola },
-    normodNoracSifonyer: { name: "Norac masif meşe şifonyer", dims: "92,8 × 45 × 76 cm (derinlik tahmini)", w: 0.928, d: 0.45, shape: 'cabinet', price: 39750, url: "https://normod.com/products/norac-sifonyer", make: () => noracCase(0.928, 0.45, [['d', 1], ['o', 1], ['d', 1], ['d', 1]]) },
-    normodNoracKomodin: { name: "Norac masif meşe komodin", dims: "53,1 × 40 × 76 cm (derinlik tahmini)", w: 0.531, d: 0.4, shape: 'cabinet', price: 22490, url: "https://normod.com/products/norac-komodin", make: () => noracCase(0.531, 0.4, [['o', 1.4], ['d', 0.8]]) },
-    normodLinnSifonyer: { name: "Linn şifonyer", dims: "100 × 47 × 90 cm", w: 1.0, d: 0.47, shape: 'cabinet', price: 21490, url: "https://normod.com/products/linn-sifonyer", make: () => linnCase(1.0, 0.9, 0.47, [['d', 1], ['d', 1], ['d', 1], ['d', 1]]) },
-    normodLinnKomodin: { name: "Linn komodin", dims: "50 × 45 × 50 cm", w: 0.5, d: 0.45, shape: 'cabinet', price: 9490, url: "https://normod.com/products/linn-komodin", make: () => linnCase(0.5, 0.5, 0.45, [['o', 1.1], ['d', 0.9]]) },
-    normodRendSifonyer: { name: "Rend şifonyer", dims: "120 × 47 × 90 cm", w: 1.2, d: 0.47, shape: 'cabinet', price: 21140, url: "https://normod.com/products/rend-sifonyer", make: () => rendCase(1.2, [['d', 1], ['d', 1], ['d', 1], ['d', 1]]) },
-    normodRendKomodin1: { name: "Rend tek çekmeceli komodin", dims: "52 × 45 × 50 cm", w: 0.52, d: 0.45, shape: 'cabinet', price: 9990, url: "https://normod.com/products/rend-tek-cekmeceli-komodin", make: () => rendCase(0.52, [['o', 1.1], ['d', 0.9]]) },
-    normodRendKomodin2: { name: "Rend çift çekmeceli komodin", dims: "52 × 45 × 50 cm", w: 0.52, d: 0.45, shape: 'cabinet', price: 12490, url: "https://normod.com/products/rend-cift-cekmeceli-komodin", make: () => rendCase(0.52, [['d', 1], ['d', 1]]) }
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
   // Karyola = başlıksız karyola 13.489,08 + başlık 19.588,67. Berjer = Bohemia ahşap kollu berjer. Kitaplık had no price on the site.
