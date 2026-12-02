@@ -337,6 +337,10 @@ window.addEventListener('error', e => {
   [['nblush', 'Blush (kadife)', '#cfaea3'], ['nbozgri', 'Boz gri (kadife)', '#56585a'], ['nbutter', 'Butter (kadife)', '#dccb9f'], ['nekru', 'Ekru (kadife)', '#ddd3c4'], ['nespresso', 'Espresso (kadife)', '#4f3b33'], ['ngecemavisi', 'Gece mavisi (kadife)', '#22344e'], ['ngri', 'Gri (kadife)', '#a9a8a4'], ['nhaki', 'Haki (kadife)', '#5b5634'], ['nhardal', 'Hardal (kadife)', '#b48a1e'], ['nkaramel', 'Karamel (kadife)', '#a27a4c'], ['nkiremit', 'Kiremit (kadife)', '#a33c1e'], ['nkulgri', 'Kül gri (kadife)', '#8c8782'], ['ntasgri', 'Taş gri (kadife)', '#8e8c88'], ['ntas', 'Taş (kadife)', '#c9c1b4'], ['nvanilya', 'Vanilya (kadife)', '#e7dcc4'], ['ncagla', 'Çağla yeşili (kadife)', '#9ca692']].forEach(([k, name, hex]) => {
     const c = new THREE.Color(hex).convertSRGBToLinear(); FAB[k] = { name, hex, enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
   });
+  // Kelebek Helsa kumaşları (krem 2732, vizon 2733, yeşil 5112 on kelebek.com); colours estimated from the product photos
+  [['hkrem', 'Krem (Helsa)', '#d6d0c4'], ['hvizon', 'Vizon (Helsa)', '#8f817b'], ['hyesil', 'Yeşil (Helsa)', '#a9ad97']].forEach(([k, name, hex]) => {
+    const c = new THREE.Color(hex).convertSRGBToLinear(); FAB[k] = { name, hex, enza: true, m: [M(c.getHex(), 0.95), M(c.clone().multiplyScalar(0.93).getHex(), 0.95)] };
+  });
   const baseMat = mat;
   function withFabric(f) {
     const c = FAB[f] || FAB.ekru;
@@ -2253,6 +2257,49 @@ window.addEventListener('error', e => {
 
 
 
+  // ---- Kelebek Helsa (kelebek.com, 02.12.2026): Scandinavian sofas with a relax mechanism in a thin Carina meşe frame
+  // (front and back posts, an arm rail and a rail along the floor), padded wing pillows resting on the arm rails; wingback berjer on tapered oak legs.
+  const hOak = M(0xc9a06a, 0.6); hOak.color.convertSRGBToLinear();
+  const hPillow = M(0xa7ab93, 0.95); hPillow.color.convertSRGBToLinear();
+  function helsaSofa(W, f) {
+    const mat = withFabric(f), g = new THREE.Group(), D = 0.95, H = 0.79, seat = 0.41, legH = 0.115, a = 0.045, sd = 0.615, ct = 0.12;
+    const iw = W - 2 * a, sw = W === 2.28 ? 1.8 : 1.5, side = (iw - sw) / 2, bf = D - 0.02 - sd - 0.2;
+    for (const sx of [-1, 1]) {
+      const x = sx * (W / 2 - a / 2);
+      for (const z of [D / 2 - a / 2, -D / 2 + a / 2]) g.add(box(a, 0.535, a, hOak, x, 0, z));
+      g.add(box(a, 0.03, D, hOak, x, 0.505, 0));                         // arm rail
+      g.add(box(a, 0.035, D - 2 * a, hOak, x, 0.04, 0));                 // side rail low down
+    }
+    for (const z of [D / 2 - a / 2, -D / 2 + a / 2]) g.add(box(iw, 0.04, a, hOak, 0, legH - 0.04, z));   // front and back rails
+    g.add(rbox(iw - 0.01, seat - ct - legH, D - 2 * a - 0.01, 0.03, mat.fabric, 0, legH, 0));
+    g.add(rbox(iw - 0.01, H - 0.06 - (seat - ct), bf, 0.03, mat.fabric, 0, seat - ct, -D / 2 + a / 2 + bf / 2));
+    for (const sx of [-1, 1]) {
+      g.add(rbox(side - 0.005, 0.47 - legH, D - 2 * a - 0.02, 0.04, mat.fabric, sx * (iw / 2 - side / 2), legH, 0.0));
+      const w = rbox(0.24, 0.09, D - 0.2, 0.04, mat.fabric2); w.position.set(sx * (W / 2 - 0.06), 0.58, 0.02); w.rotation.z = sx * 0.4; g.add(w);   // wing pillow
+    }
+    for (let i = 0; i < 2; i++) {
+      const x = -sw / 2 + sw / 2 * (i + 0.5);
+      g.add(rbox(sw / 2 - 0.006, ct, sd, 0.045, mat.fabric2, x, seat - ct, D / 2 - 0.02 - sd / 2));
+      const b = rbox(sw / 2 - 0.01, H - seat, 0.2, 0.08, mat.fabric2); b.position.set(x, (seat + H) / 2, -D / 2 + a / 2 + bf + 0.1); b.rotation.x = -0.1; g.add(b);
+    }
+    for (const sx of [-1, 1]) { const p = rbox(0.45, 0.42, 0.13, 0.06, hPillow); p.position.set(sx * (sw / 2 - 0.3), seat + 0.21, -0.12); p.rotation.set(-0.25, -sx * 0.15, 0, 'YXZ'); g.add(p); }
+    const l = rbox(0.5, 0.3, 0.12, 0.05, mat.fabric2); l.position.set(-sw / 2 + 0.55, seat + 0.16, -0.06); l.rotation.x = -0.2; g.add(l);   // lumbar cushion
+    return g;
+  }
+  // Helsa berjer 76 × 84,5 × 89: wingback, seat at 46, arms 58,5 high, on four splayed tapered oak legs
+  function helsaBerjer(f) {
+    const mat = withFabric(f), g = new THREE.Group(), legH = 0.165;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = cyl(0.022, 0.014, legH, hOak, sx * 0.3, 0, sz * 0.3); l.rotation.set(-sz * 0.12, 0, sx * 0.12); g.add(l); }
+    g.add(box(0.66, 0.03, 0.68, hOak, 0, legH - 0.01, 0));
+    g.add(rbox(0.74, 0.18, 0.78, 0.04, mat.fabric, 0, legH + 0.01, 0.02));
+    g.add(rbox(0.56, 0.1, 0.6, 0.045, mat.fabric2, 0, 0.36, 0.08));
+    for (const sx of [-1, 1]) {
+      g.add(rbox(0.115, 0.585 - legH - 0.01, 0.72, 0.05, mat.fabric, sx * (0.76 / 2 - 0.0575), legH + 0.01, 0.04));
+      const w = rbox(0.13, 0.36, 0.34, 0.06, mat.fabric); w.position.set(sx * 0.315, 0.7, -0.2); w.rotation.y = -sx * 0.25; g.add(w);    // wings
+    }
+    const b = rbox(0.62, 0.89 - 0.35, 0.16, 0.07, mat.fabric); b.position.set(0, (0.35 + 0.89) / 2, -0.32); b.rotation.x = -0.1; g.add(b);
+    return g;
+  }
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -2344,6 +2391,9 @@ window.addEventListener('error', e => {
     normodKlemSlim3: { name: "Klem Slim üçlü koltuk", dims: "210 × 91 × 84 cm (oturum 180 × 59)", w: 2.1, d: 0.91, shape: 'sofa', price: 39640, url: "https://normod.com/products/klem-slim-uclu-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngri', make: it => nSofa('slim', 2.1, 0.15, 2, it.color) },
     normodKlemSlim2: { name: "Klem Slim ikili koltuk", dims: "184 × 91 × 84 cm (oturum 154 × 59)", w: 1.84, d: 0.91, shape: 'sofa', price: 36800, url: "https://normod.com/products/klem-slim-ikili-koltuk-ahsap-ayak-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'nblush', make: it => nSofa('slim', 1.84, 0.15, 2, it.color) },
     normodLevyBerjer: { name: "Levy meşe berjer", dims: "63 × 80 × 78 cm", w: 0.63, d: 0.8, shape: 'armchair', price: 28740, url: "https://normod.com/products/levy-mese-berjer-kadife", fabric: true, fabrics: ["nblush", "nbozgri", "nbutter", "nekru", "nespresso", "ngecemavisi", "ngri", "nhaki", "nhardal", "nkaramel", "nkiremit", "nkulgri", "ntasgri", "nvanilya", "ncagla"], defColor: 'ngecemavisi', make: it => levyBerjer(it.color) },
+    helsa3: { name: "Helsa üçlü koltuk (relax)", dims: '228 × 95 × 79 cm (oturum 180 × 61,5, yükseklik 41)', w: 2.28, d: 0.95, shape: 'sofa', price: 46083.9, url: 'https://www.kelebek.com/helsa-uclu-koltuk-krem-3120027880', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hkrem', make: it => helsaSofa(2.28, it.color) },
+    helsa2: { name: "Helsa ikili koltuk (relax)", dims: '198 × 95 × 79 cm (oturum 150 × 61,5, yükseklik 41)', w: 1.98, d: 0.95, shape: 'sofa', price: 39911.4, url: 'https://www.kelebek.com/p-17278', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hvizon', make: it => helsaSofa(1.98, it.color) },
+    helsaBerjer: { name: 'Helsa berjer', dims: '76 × 84,5 × 89 cm (oturum yüksekliği 46)', w: 0.76, d: 0.845, shape: 'armchair', price: 21362.61, url: 'https://www.kelebek.com/helsa-berjer-yesil-3120027839', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hyesil', make: it => helsaBerjer(it.color) },
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
   // Karyola = başlıksız karyola 13.489,08 + başlık 19.588,67. Berjer = Bohemia ahşap kollu berjer. Kitaplık had no price on the site.
@@ -2379,7 +2429,7 @@ window.addEventListener('error', e => {
     lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : k.startsWith('helsa') ? 'Kelebek Helsa' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
