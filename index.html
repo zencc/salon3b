@@ -124,8 +124,6 @@ body.full .stage { height: auto; min-height: 0; }
 dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
 .pf .dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pf label[hidden] { display: none; }
-#photo-dlg { width: min(1100px, calc(100vw - 32px)); }
-#photo-dlg img { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--stage); }
 @media (max-width: 560px) { h1 { font-size: 22px; } .hint { display: none; } .spacer { display: none; } }
 </style>
 </head>
@@ -159,7 +157,6 @@ dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
     <button class="btn" id="io-btn">Yerleşim</button>
     <button class="btn" id="reset-btn">Başa al</button>
     <button class="btn" id="def-btn" title="Bu evin şu anki yerleşimini varsayılan yapar">Varsayılan yap</button>
-    <button class="btn primary" id="photo-btn" title="Şu anki bakıştan yüksek çözünürlüklü render">Fotoğraf çek</button>
   </div>
 
   <div class="stage" id="stage">
@@ -218,16 +215,6 @@ dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
       <div class="row"><button type="submit" class="btn primary">Kaydet</button><span class="spacer"></span><button type="button" class="btn" id="prod-cancel">Vazgeç</button></div>
       <div class="row"><span class="msg" id="prod-msg" role="status"></span></div>
     </form>
-  </dialog>
-  <dialog class="io" id="photo-dlg" aria-labelledby="photo-title">
-    <h2 id="photo-title">Render fotoğrafı</h2>
-    <p>Şu anki bakıştan, etiketler ve kapı çizgileri olmadan çizildi. Göz hizasında bir kare için önce "Koltuktan" bakışını seçin ya da WASD ile gezin.</p>
-    <img id="photo-img" alt="Salonun render fotoğrafı">
-    <div class="row">
-      <a class="btn primary" id="photo-dl" download="salon-render.jpg">İndir</a>
-      <span class="spacer"></span>
-      <button class="btn" id="photo-close">Kapat</button>
-    </div>
   </dialog>
   <p class="note" id="house-note"></p>
 </div>
@@ -2344,116 +2331,160 @@ window.addEventListener('error', e => {
     }
     return g;
   }
-  // ---- Kelebek Alven yatak odası (kelebek.com, 06.12.2026): light oak cases with framed (shaker) drawer and door fronts and slim dark
-  // bar handles on a set-back plinth; headboard in an oak frame with a beige padded panel of 4 × 2 squares; beds on short square legs.
-  const alOak = M(0xc2a070, 0.6), alDark = M(0x6f5a45, 0.7), alBej = M(0xcac1b4, 0.95), alHandle = M(0x3b3430, 0.35, { metalness: 0.6 }),
-    alGold = M(0xb99a62, 0.3, { metalness: 0.8 });
-  [alOak, alDark, alBej, alHandle, alGold].forEach(m => m.color.convertSRGBToLinear());
-  // Framed front w × h on the plane z, bottom at y: a flat panel with a 4 cm raised border
-  function alFront(g, w, h, x, y, z, m = alOak) {
-    g.add(box(w, h, 0.016, m, x, y, z - 0.008));
-    const b = Math.min(0.045, w * 0.12, h * 0.25);
-    g.add(box(w, b, 0.008, m, x, y + h - b, z + 0.004)); g.add(box(w, b, 0.008, m, x, y, z + 0.004));
-    for (const sx of [-1, 1]) g.add(box(b, h - 2 * b, 0.008, m, x + sx * (w / 2 - b / 2), y + b, z + 0.004));
+  // ---- Kelebek Alven yatak odası (kelebek.com, 06.12.2026), redrawn from the product photos: light oak with a visible grain
+  // (across on drawer fronts and tops, upright on sides and doors); drawers and doors sit flush in the case with a thin dark reveal
+  // round them and a small brass pull; tops overhang a little with softened edges; cases stand on a base rail on tiny dark feet.
+  // Headboard: oak posts and top rail, an oak lower board and a beige stitched panel (4 × 2) above; beds on thick oak rails with
+  // chunky corner posts at the foot.
+  function alGrain(across) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 256, 256);
+    let seed = across ? 11 : 29; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 80; i++) {
+      const p = rnd() * 256, w = 0.5 + rnd() * 1.8, ph = rnd() * 6, amp = 0.5 + rnd() * 2.5;
+      x.strokeStyle = 'rgba(95,62,30,' + (0.04 + rnd() * 0.11) + ')'; x.lineWidth = w; x.beginPath();
+      for (let s = 0; s <= 32; s++) { const u = s * 8, v = p + Math.sin(s * 0.45 + ph) * amp; if (across) { s ? x.lineTo(u, v) : x.moveTo(u, v); } else { s ? x.lineTo(v, u) : x.moveTo(v, u); } }
+      x.stroke();
+    }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    const m = new THREE.MeshStandardMaterial({ map: t, color: 0xc4a882, roughness: 0.62 }); m.color.convertSRGBToLinear();
+    return m;
   }
-  // Case W × D × H on a 4 cm set-back plinth; rows bottom → top: ['d', share] drawer or ['o', share] open niche
+  const alOak = alGrain(false), alOakH = alGrain(true), alDark = M(0x3a2f27, 0.85), alBej = M(0xcac1b4, 0.95),
+    alHandle = M(0x3b3430, 0.35, { metalness: 0.6 }), alGold = M(0xb99a62, 0.3, { metalness: 0.8 });
+  [alDark, alBej, alHandle, alGold].forEach(m => m.color.convertSRGBToLinear());
+  // Small brass oval pull on a front at z
+  function alPull(g, x, y, z) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.012, 16), alGold);
+    p.rotation.x = Math.PI / 2; p.scale.x = 2.4; p.position.set(x, y, z + 0.006); g.add(p);
+  }
+  // A flush front w × h (bottom at y) with a 4 mm dark reveal round it, its face at z; grain across for drawers, upright for doors
+  function alFront(g, w, h, x, y, z, m = alOakH) {
+    g.add(box(w, h, 0.004, alDark, x, y, z - 0.02));
+    g.add(box(w - 0.008, h - 0.008, 0.018, m, x, y + 0.004, z - 0.009));
+  }
+  // Case W × D × H; rows bottom → top: ['d', share] drawer or ['o', share] open niche
   function alvenCase(W, D, H, rows) {
-    const g = new THREE.Group(), t = 0.02, pl = 0.04, top = 0.025, zf = D / 2, ih = H - top - pl - t, tot = rows.reduce((a, r) => a + r[1], 0);
-    g.add(box(W - 0.06, pl, D - 0.06, alDark, 0, 0, -0.01));
-    for (const sx of [-1, 1]) g.add(box(t, H - top - pl, D, alOak, sx * (W / 2 - t / 2), pl, 0));
-    g.add(box(W - 2 * t, t, D, alOak, 0, pl, 0)); g.add(box(W + 0.01, top, D + 0.01, alOak, 0, H - top, 0.005));
-    g.add(box(W - 2 * t, ih, 0.012, alOak, 0, pl + t, -D / 2 + 0.006));
-    let y = pl + t;
+    const g = new THREE.Group(), t = 0.022, ft = 0.012, base = 0.05, top = 0.025, zf = D / 2, tot = rows.reduce((a, r) => a + r[1], 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.012, 0.012, ft, alDark, sx * (W / 2 - 0.04), 0, sz * (D / 2 - 0.04)));
+    for (const sx of [-1, 1]) g.add(box(t, H - top - ft, D, alOak, sx * (W / 2 - t / 2), ft, 0));
+    g.add(box(W - 2 * t, base, 0.02, alOakH, 0, ft, zf - 0.01));                                          // base rail
+    g.add(box(W - 2 * t, t, D - 0.02, alOak, 0, ft + base - t, -0.01));
+    g.add(box(W - 2 * t, H - top - ft - base, 0.012, alOak, 0, ft + base, -D / 2 + 0.006));               // back
+    g.add(rbox(W + 0.012, top, D + 0.012, 0.008, alOakH, 0, H - top, 0.006));                            // top, softened edges
+    const y0 = ft + base, ih = H - top - y0, rail = 0.016;
+    let y = y0;
     rows.forEach(([k, s], i) => {
       const hh = s / tot * ih;
+      if (i > 0) g.add(box(W - 2 * t, rail, 0.02, alOakH, 0, y - rail / 2, zf - 0.01));                 // front rail between rows
+      const a = y + (i > 0 ? rail / 2 : 0), b = y + hh - (i < rows.length - 1 ? rail / 2 : 0);
       if (k === 'd') {
-        g.add(box(W - 2 * t, hh - 0.004, D - 0.04, alOak, 0, y + 0.002, -0.01));
-        alFront(g, W - 2 * t - 0.006, hh - 0.006, 0, y + 0.003, zf);
-        g.add(box(Math.min(0.32, W * 0.4), 0.012, 0.014, alHandle, 0, y + hh * 0.62, zf + 0.012));
-      } else if (i > 0) g.add(box(W - 2 * t, t, D - 0.01, alOak, 0, y, 0));
+        g.add(box(W - 2 * t, b - a, D - 0.04, alOak, 0, a, -0.02));
+        alFront(g, W - 2 * t, b - a, 0, a, zf);
+        alPull(g, 0, (a + b) / 2, zf);
+      } else g.add(box(W - 2 * t, t, D - 0.02, alOak, 0, a, -0.01));                                 // niche floor
       y += hh;
     });
     return g;
   }
-  // Dresuar / makyaj masası 100 × 45 × 82,4: top on two side panels, a framed drawer under the top, open below
+  // Dresuar / makyaj masası 100 × 45 × 82,4: a top on two slab sides, a flush drawer under the top, a back apron below it, open under
   function alvenDresuar() {
-    const g = new THREE.Group(), W = 1.0, D = 0.45, H = 0.824, t = 0.03, dh = 0.14;
-    for (const sx of [-1, 1]) g.add(box(t, H - 0.025, D, alOak, sx * (W / 2 - t / 2), 0, 0));
-    g.add(box(W + 0.01, 0.025, D + 0.01, alOak, 0, H - 0.025, 0.005));
-    g.add(box(W - 2 * t, dh, D - 0.03, alOak, 0, H - 0.025 - dh, -0.015));
-    alFront(g, W - 2 * t - 0.006, dh - 0.008, 0, H - 0.025 - dh + 0.004, D / 2);
-    g.add(box(0.3, 0.012, 0.014, alHandle, 0, H - 0.025 - dh * 0.42, D / 2 + 0.012));
-    g.add(box(W - 2 * t, 0.08, 0.018, alOak, 0, 0.08, -D / 2 + 0.02));
+    const g = new THREE.Group(), W = 1.0, D = 0.45, H = 0.824, t = 0.03, top = 0.025, dh = 0.14, y0 = H - top - dh;
+    for (const sx of [-1, 1]) g.add(box(t, H - top, D - 0.01, alOak, sx * (W / 2 - t / 2), 0, -0.005));
+    g.add(rbox(W + 0.012, top, D + 0.012, 0.008, alOakH, 0, H - top, 0.006));
+    g.add(box(W - 2 * t, dh, D - 0.04, alOak, 0, y0, -0.02));
+    alFront(g, W - 2 * t, dh, 0, y0, D / 2);
+    alPull(g, 0, y0 + dh / 2, D / 2);
+    g.add(box(W - 2 * t, 0.06, 0.018, alOakH, 0, y0 - 0.06, -D / 2 + 0.03));
     return g;
   }
-  // Bed: headboard Wh wide × 122,9 × 7 in an oak frame with a padded panel; frame bed Wf × bedL on short square legs, or a bazalı box base
+  // Bed: headboard Wh wide × 122,9 × 7 (oak posts and top rail, an oak lower board, a beige stitched panel above);
+  // frame bed Wf × bedL on thick oak rails with chunky foot posts and slim middle legs, or a bazalı box base
   function alvenBed(Wh, Wf, bedL, baza) {
-    const g = new THREE.Group(), L = 0.07 + bedL, zh = -L / 2 + 0.035, zb = -L / 2 + 0.07 + bedL / 2, Hh = 1.229;
-    g.add(box(Wh, Hh, 0.07, alOak, 0, 0, zh));
-    const pw = Wh - 0.16, py0 = 0.64, ph = Hh - 0.08 - py0, cw = pw / 4, chh = ph / 2;
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.add(rbox(cw - 0.008, chh - 0.008, 0.05, 0.02, alBej, -pw / 2 + cw * (i + 0.5), py0 + chh * j + 0.004, zh + 0.04));
+    const g = new THREE.Group(), L = 0.07 + bedL, zh = -L / 2 + 0.035, zb = -L / 2 + 0.07 + bedL / 2, Hh = 1.229, pw = 0.07;
+    for (const sx of [-1, 1]) g.add(box(pw, Hh, 0.07, alOak, sx * (Wh / 2 - pw / 2), 0, zh));
+    g.add(box(Wh - 2 * pw, 0.05, 0.07, alOakH, 0, Hh - 0.05, zh));
+    const py0 = 0.64, iw = Wh - 2 * pw;
+    g.add(box(iw, py0 - 0.12, 0.03, alOakH, 0, 0.12, zh - 0.01));
+    g.add(box(iw, Hh - 0.05 - py0, 0.03, alBej, 0, py0, zh - 0.01));
+    const ph = Hh - 0.05 - py0, cw = iw / 4, chh = ph / 2;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.add(rbox(cw - 0.01, chh - 0.01, 0.045, 0.02, alBej, -iw / 2 + cw * (i + 0.5), py0 + chh * j + 0.005, zh + 0.02));
     if (baza) {
-      g.add(box(Wf - 0.1, 0.06, bedL - 0.1, alDark, 0, 0, zb));
-      g.add(box(Wf, 0.374 - 0.06, bedL, alOak, 0, 0.06, zb));
-      alFront(g, Wf - 0.02, 0.374 - 0.08, 0, 0.07, zb + bedL / 2);
+      g.add(box(Wf - 0.1, 0.05, bedL - 0.1, alDark, 0, 0, zb));
+      g.add(box(Wf, 0.374 - 0.05, bedL, alOak, 0, 0.05, zb));
+      alFront(g, Wf - 0.04, 0.374 - 0.09, 0, 0.07, zb + bedL / 2 + 0.001);
     } else {
-      const legH = 0.2, xs = Wf / 2 - 0.04;
-      for (const sx of [-1, 1]) for (const z of [-bedL / 2 + 0.05, 0, bedL / 2 - 0.05]) g.add(box(0.05, legH, 0.05, alOak, sx * xs, 0, zb + z));
-      for (const sx of [-1, 1]) g.add(box(0.03, 0.371 - legH, bedL, alOak, sx * (Wf / 2 - 0.015), legH, zb));
-      g.add(box(Wf, 0.371 - legH, 0.03, alOak, 0, legH, zb + bedL / 2 - 0.015));
-      g.add(box(Wf - 0.06, 0.03, bedL - 0.04, alOak, 0, 0.3, zb));      // slat deck
+      const top = 0.371, rh = 0.17, xs = Wf / 2;
+      for (const sx of [-1, 1]) {
+        g.add(box(0.045, rh, bedL - 0.07, alOak, sx * (xs - 0.0225), top - rh, zb - 0.035));                // side rail
+        g.add(box(0.07, top, 0.07, alOak, sx * (xs - 0.035), 0, zb + bedL / 2 - 0.035));                   // chunky foot post
+        for (const f of [0.3, 0.65]) g.add(box(0.04, top - rh, 0.04, alOak, sx * (xs - 0.06), 0, zb - bedL / 2 + bedL * f));
+      }
+      g.add(box(Wf - 0.14, rh, 0.045, alOakH, 0, top - rh, zb + bedL / 2 - 0.0225));                     // foot rail
+      g.add(box(Wf - 0.09, 0.03, bedL - 0.1, alOak, 0, 0.3, zb));                                          // slat deck
     }
     const bd = new THREE.Group(); bedding(bd, baza ? 0.374 + 0.2 : 0.33 + 0.22, -L / 2 + 0.07); bd.scale.x = (Wf > 1.8 ? 1.8 : 1.6) / 1.6; g.add(bd);
     return g;
   }
-  // Wardrobe W × 62 × 219,8: framed doors (mirror panels on the doors listed), small dark knobs, cornice top, set-back plinth
+  // Wardrobe W × 62 × 219,8: flush doors with a dark reveal (full-length mirrors in a 5 cm oak border on the doors listed),
+  // small brass knobs at the meeting edges, a top with softened edges, a base rail on tiny feet
   function alvenDolap(W, n, mirrors = []) {
-    const g = new THREE.Group(), D = 0.62, H = 2.198, pl = 0.06, top = 0.03, dw = W / n, zf = D / 2, bh = H - pl - top;
-    g.add(box(W - 0.06, pl, D - 0.06, alDark, 0, 0, -0.01));
-    g.add(box(W, bh, D - 0.02, alOak, 0, pl, -0.01));
-    g.add(box(W + 0.02, top, D + 0.01, alOak, 0, H - top, 0.005));
+    const g = new THREE.Group(), D = 0.62, H = 2.198, ft = 0.012, base = 0.06, top = 0.03, dw = W / n, zf = D / 2, y0 = ft + base, bh = H - top - y0;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.014, 0.014, ft, alDark, sx * (W / 2 - 0.05), 0, sz * (D / 2 - 0.05)));
+    g.add(box(W, H - top - ft, D - 0.02, alOak, 0, ft, -0.01));
+    g.add(box(W - 0.04, base, 0.02, alOakH, 0, ft, zf - 0.009));
+    g.add(rbox(W + 0.016, top, D + 0.012, 0.01, alOakH, 0, H - top, 0.006));
     for (let i = 0; i < n; i++) {
-      const x = -W / 2 + dw * (i + 0.5), w = dw - 0.006;
-      alFront(g, w, bh - 0.01, x, pl + 0.005, zf);
-      if (mirrors.includes(i)) { const b = 0.045; g.add(box(w - 2 * b, bh - 0.01 - 2 * b, 0.004, mirrorMat, x, pl + 0.005 + b, zf + 0.002)); }
+      const x = -W / 2 + dw * (i + 0.5);
+      alFront(g, dw - 0.004, bh - 0.008, x, y0 + 0.004, zf + 0.001, alOak);
+      if (mirrors.includes(i)) { const b = 0.05; g.add(box(dw - 2 * b, bh - 2 * b, 0.004, mirrorMat, x, y0 + b, zf + 0.003)); }
       const edge = (i % 2 === 0 && i + 1 < n) ? 1 : -1;
-      const k = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), alHandle); k.position.set(x + edge * (w / 2 - 0.04), pl + bh * 0.48, zf + 0.012); g.add(shade(k));
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 10), alGold); k.position.set(x + edge * (dw / 2 - 0.035), y0 + bh * 0.48, zf + 0.012); g.add(shade(k));
     }
     return g;
   }
-  // Makyaj masası pufu: round, pumpkin-ribbed beige pouf (about Ø 40 × 45; the site gives no size for it)
+  // Makyaj masası pufu (about Ø 40 × 45; the site gives no size): a tall pumpkin-ribbed bouclé pouf, its eight ribs meeting at a button on top
   function alvenPuf() {
-    const g = new THREE.Group();
-    for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), alBej);
-      s.scale.set(0.085, 0.225, 0.085); s.position.set(0.115 * Math.cos(a), 0.225, 0.115 * Math.sin(a)); g.add(shade(s));
+    const g = new THREE.Group(), geo = new THREE.SphereGeometry(1, 64, 32), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), lon = Math.atan2(z, x);
+      const prof = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(y), 3)), 1 / 3), rib = 0.9 + 0.1 * Math.pow(Math.abs(Math.cos(4 * lon)), 0.6);
+      p.setXYZ(i, Math.cos(lon) * 0.2 * rib * prof, 0.225 + 0.225 * y, Math.sin(lon) * 0.2 * rib * prof);
     }
-    g.add(cyl(0.13, 0.13, 0.44, alBej, 0, 0.005, 0));
+    geo.computeVertexNormals();
+    g.add(shade(new THREE.Mesh(geo, alBej)));
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), alBej); b.position.y = 0.448; g.add(b);
     return g;
   }
-  // Boy aynası 54 × 35 × 183: oak-framed mirror leaning back on a strut
+  // Boy aynası 54 × 35 × 183: a mirror in an oak frame leaning back inside a standing oak frame (base board, two back posts,
+  // a top rail and low side rails)
   function alvenBoyAyna() {
-    const g = new THREE.Group(), w = 0.54, h = 1.83, tilt = 8 * Math.PI / 180, b = 0.05, p = new THREE.Group();
-    p.add(box(w, h, 0.03, alOak, 0, 0, -0.015));
-    p.add(box(w - 2 * b, h - 2 * b, 0.004, mirrorMat, 0, b, 0.002));
-    p.position.z = 0.14; p.rotation.x = -tilt; g.add(p);
-    const s = box(0.04, 1.2, 0.03, alOak, 0, 0, -0.08); s.rotation.x = 0.22; g.add(s);
+    const g = new THREE.Group(), W = 0.54, D = 0.35, H = 1.83, zb = -D / 2 + 0.02;
+    g.add(box(W, 0.03, D, alOakH, 0, 0, 0));
+    for (const sx of [-1, 1]) { g.add(box(0.035, H, 0.035, alOak, sx * (W / 2 - 0.0175), 0, zb)); g.add(box(0.025, 0.025, D - 0.04, alOak, sx * (W / 2 - 0.0125), 0.45, 0.0)); }
+    g.add(box(W, 0.035, 0.035, alOakH, 0, H - 0.035, zb));
+    const ph = 1.74, lean = Math.atan((D - 0.1) / ph), p = new THREE.Group();
+    p.add(box(W - 0.08, ph, 0.025, alOak, 0, 0, -0.0125));
+    p.add(box(W - 0.16, ph - 0.08, 0.004, mirrorMat, 0, 0.04, 0.002));
+    p.position.set(0, 0.03, D / 2 - 0.05); p.rotation.x = -lean; g.add(p);
     return g;
   }
-  // Ayna 74 × 74: rounded-square mirror in a thin brass frame, hung with its centre at 1,40 m
+  // Ayna 74 × 74: a soft square mirror (rounded corners, sides bowed out a little) in a thin brass frame, hung with its centre at 1,40 m
   function alvenAyna() {
-    const g = new THREE.Group(), y = 1.4, ring = roundedRect(0.74, 0.74, 0.16);
-    ring.holes.push(roundedRect(0.71, 0.71, 0.145));
+    const g = new THREE.Group(), y = 1.4, ring = cushionShape(0.74, 0.74, 0.17, 0.012, 0.012);
+    ring.holes.push(cushionShape(0.718, 0.718, 0.16, 0.012, 0.012));
     const f = shade(new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 0.03, bevelEnabled: false, curveSegments: 16 }), alGold)); f.position.set(0, y, -0.015); g.add(f);
-    const gl = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(0.71, 0.71, 0.145), { depth: 0.006, bevelEnabled: false, curveSegments: 16 }), mirrorMat); gl.position.set(0, y, -0.008); g.add(gl);
+    const gl = new THREE.Mesh(new THREE.ExtrudeGeometry(cushionShape(0.718, 0.718, 0.16, 0.012, 0.012), { depth: 0.006, bevelEnabled: false, curveSegments: 16 }), mirrorMat); gl.position.set(0, y, -0.008); g.add(gl);
     return g;
   }
-  // Bench 120 × 46 × 42,5: two beige seat cushions on an oak frame with square legs
+  // Bench 120 × 46 × 42,5: two thick beige cushions on an oak frame (apron and four square legs)
   function alvenBench() {
-    const g = new THREE.Group(), W = 1.2, D = 0.46;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.045, 0.34, 0.045, alOak, sx * (W / 2 - 0.05), 0, sz * (D / 2 - 0.05)));
-    g.add(box(W - 0.06, 0.05, D - 0.06, alOak, 0, 0.29, 0));
-    for (const sx of [-1, 1]) g.add(rbox(W / 2 - 0.005, 0.09, D, 0.035, alBej, sx * W / 4, 0.335, 0));
+    const g = new THREE.Group(), W = 1.2, D = 0.46, ch = 0.1, H = 0.425, lh = H - ch;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.05, lh, 0.05, alOak, sx * (W / 2 - 0.06), 0, sz * (D / 2 - 0.06)));
+    for (const sz of [-1, 1]) g.add(box(W - 0.12, 0.06, 0.03, alOakH, 0, lh - 0.06, sz * (D / 2 - 0.06)));
+    for (const sx of [-1, 1]) g.add(box(0.03, 0.06, D - 0.12, alOak, sx * (W / 2 - 0.06), lh - 0.06, 0));
+    g.add(box(W - 0.06, 0.02, D - 0.06, alOakH, 0, lh - 0.02, 0));
+    for (const sx of [-1, 1]) g.add(rbox(W / 2 - 0.004, ch, D, 0.04, alBej, sx * W / 4, lh, 0));
     return g;
   }
   // ---- Perde ve halı. Curtain: a rod at 2,53 m, a full-width sheer (tül) close to the wall and two gathered side panels
@@ -2543,7 +2574,7 @@ window.addEventListener('error', e => {
     alvenPuf: { name: 'Alven makyaj masası pufu', dims: 'yaklaşık Ø 40 × 45 cm (sitede ölçü yok)', w: 0.4, d: 0.4, shape: 'pouf', price: 6890, url: 'https://www.kelebek.com/alven-makyaj-masasi-puf-3120031038', make: alvenPuf },
     alvenBench: { name: 'Alven bench', dims: '120 × 46 × 42,5 cm', w: 1.2, d: 0.46, shape: 'pouf', price: 6090, url: 'https://www.kelebek.com/p-17857', make: alvenBench },
     alvenDolap4: { name: 'Alven 4 kapaklı dolap', dims: '188,6 × 62 × 219,8 cm', w: 1.886, d: 0.62, shape: 'cabinet', price: 38190, url: 'https://www.kelebek.com/p-17622', make: () => alvenDolap(1.886, 4) },
-    alvenDolap5: { name: 'Alven 5 kapaklı dolap (2 aynalı)', dims: '236,9 × 62 × 219,8 cm', w: 2.369, d: 0.62, shape: 'cabinet', price: 51090, url: 'https://www.kelebek.com/p-17623', make: () => alvenDolap(2.369, 5, [1, 3]) },
+    alvenDolap5: { name: 'Alven 5 kapaklı dolap (3 aynalı)', dims: '236,9 × 62 × 219,8 cm', w: 2.369, d: 0.62, shape: 'cabinet', price: 51090, url: 'https://www.kelebek.com/p-17623', make: () => alvenDolap(2.369, 5, [1, 2, 3]) },
     alvenDolap6: { name: 'Alven 6 kapaklı dolap (4 aynalı)', dims: '279,2 × 62 × 219,8 cm', w: 2.792, d: 0.62, shape: 'cabinet', price: 62690, url: 'https://www.kelebek.com/p-17624', make: () => alvenDolap(2.792, 6, [1, 2, 3, 4]) },
     alvenBoyAyna: { name: 'Alven boy aynası', dims: '54 × 35 × 183 cm', w: 0.54, d: 0.35, shape: 'box', price: 6690, url: 'https://www.kelebek.com/p-17942', make: alvenBoyAyna },
     alvenAyna: { name: 'Alven ayna (duvara)', dims: '74 × 74 × 5 cm, merkezi 140 cm', w: 0.74, d: 0.03, shape: 'box', wall: true, price: 8590, url: 'https://www.kelebek.com/p-17859', make: alvenAyna }
@@ -3593,31 +3624,6 @@ window.addEventListener('error', e => {
     pressView('persp'); goTo('persp', first);
   }
   houseSel.addEventListener('change', () => loadHouse(houseSel.value, false));
-
-  // Render photo: the current view drawn at about 2400 px on its long side, without labels, door arcs and footprints
-  const photoDlg = document.getElementById('photo-dlg'), photoImg = document.getElementById('photo-img'), photoDl = document.getElementById('photo-dl');
-  function takePhoto() {
-    const was = selected; select(null);
-    const hidden = [], hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
-    items.forEach(i => hide(i.fp));
-    hg.traverse(o => { if (o.userData.label || o.isLine || (o.isMesh && o.geometry && o.geometry.type === 'RingGeometry')) hide(o); });
-    const w0 = stage.clientWidth, h0 = stage.clientHeight, pr0 = renderer.getPixelRatio(), k = 2400 / Math.max(w0, h0);
-    let url = '';
-    try {
-      renderer.setPixelRatio(1); renderer.setSize(Math.round(w0 * k), Math.round(h0 * k), false);
-      renderer.shadowMap.needsUpdate = true;
-      renderer.render(scene, camera);
-      url = renderer.domElement.toDataURL('image/jpeg', 0.92);
-    } catch (e) { url = ''; }
-    renderer.setPixelRatio(pr0); renderer.setSize(w0, h0, false);
-    hidden.forEach(o => { o.visible = true; });
-    select(was); renderer.shadowMap.needsUpdate = true;
-    if (!url) { chipNote('Fotoğraf çizilemedi.', 'Tarayıcı bu boyutta çizime izin vermedi.'); return; }
-    photoImg.src = url; photoDl.href = url;
-    if (photoDlg.showModal) photoDlg.showModal(); else photoDlg.setAttribute('open', '');
-  }
-  document.getElementById('photo-btn').addEventListener('click', takePhoto);
-  document.getElementById('photo-close').addEventListener('click', () => photoDlg.close ? photoDlg.close() : photoDlg.removeAttribute('open'));
 
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
