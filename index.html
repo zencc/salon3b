@@ -1680,7 +1680,8 @@ window.addEventListener('error', e => {
     sh.lineTo(-a, -b + r); sh.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5, false);
     return sh;
   }
-  // Soffice orta sehpa 100 × 75 × 37,5: 25 mm white marble top (rounded corners) on an oak board, oak lower shelf, four round oak legs
+  // Soffice orta sehpa 100 × 75 × 37,5 (kelebek.com, SKU 3200418338): 25 mm white Marmo mermer top with grey veins (rounded corners)
+  // on an oak board, an oak lower shelf, four round oak legs
   function sofficeTable() {
     const g = new THREE.Group(), H = 0.375;
     const plate = (w, d, r, th, m, y) => {
@@ -1688,10 +1689,10 @@ window.addEventListener('error', e => {
       geo.rotateX(Math.PI / 2); geo.translate(0, th, 0);
       const p = new THREE.Mesh(geo, m); p.position.y = y; return shade(p);
     };
-    g.add(plate(1.0, 0.75, 0.07, 0.025, marble, H - 0.025));
+    g.add(plate(1.0, 0.75, 0.07, 0.025, marbleVeins(), H - 0.025));
     g.add(plate(0.97, 0.72, 0.06, 0.02, sofOak, H - 0.045));
     g.add(plate(0.9, 0.62, 0.06, 0.022, sofOak, 0.11));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.025, 0.025, H - 0.045, sofOak, sx * 0.36, 0, sz * 0.24));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(0.03, 0.03, H - 0.045, sofOak, sx * 0.36, 0, sz * 0.24));
     return g;
   }
   // Soffice zigon sehpa: three round oak tables Ø 39, 54,5 / 49,4 / 44,2 cm high, each on two crossed tapered panels; set in a row
@@ -2551,6 +2552,7 @@ window.addEventListener('error', e => {
     kule: { name: 'Çamaşır + kurutma makinesi (üst üste)', dims: '60 × 61 × 172 cm', w: 0.6, d: 0.61, make: stackedLaundry },
     sofficeTv: { name: 'Soffice TV alt ünite 188 + Samsung 65R85H', dims: '188,5 × 49,5 × 50 cm (TV ile 137 cm)', w: 1.885, d: 0.495, make: sofficeTv },
     sofficeRaf: { name: 'Soffice TV üst ünite (duvar rafı)', dims: '188,5 × 35 × 33,5 cm, alt kenarı 150 cm', w: 1.885, d: 0.35, wall: true, make: sofficeShelf },
+    sofficeSehpa: { name: 'Soffice orta sehpa (mermer)', dims: '100 × 75 × 37,5 cm', w: 1.0, d: 0.75, make: sofficeTable },
     sofficeMasaMermer: { name: 'Soffice sabit masa 200 (mermer tabla)', dims: '200 × 100 × 73,9 cm', w: 2.0, d: 1.0, make: () => sofficeMasa(true) },
     sofficeMasaMese: { name: 'Soffice sabit masa 200 (meşe tabla)', dims: '200 × 100 × 73,9 cm', w: 2.0, d: 1.0, make: () => sofficeMasa(false) },
     sofficeSandalye: { name: 'Soffice sandalye', dims: '51 × 58,2 × 83,5 cm', w: 0.51, d: 0.582, fabric: true, make: it => sofficeSandalye(it.color) },
