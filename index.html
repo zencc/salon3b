@@ -2331,6 +2331,118 @@ window.addEventListener('error', e => {
     }
     return g;
   }
+  // ---- Kelebek Alven yatak odası (kelebek.com, 06.12.2026): light oak cases with framed (shaker) drawer and door fronts and slim dark
+  // bar handles on a set-back plinth; headboard in an oak frame with a beige padded panel of 4 × 2 squares; beds on short square legs.
+  const alOak = M(0xc2a070, 0.6), alDark = M(0x6f5a45, 0.7), alBej = M(0xcac1b4, 0.95), alHandle = M(0x3b3430, 0.35, { metalness: 0.6 }),
+    alGold = M(0xb99a62, 0.3, { metalness: 0.8 });
+  [alOak, alDark, alBej, alHandle, alGold].forEach(m => m.color.convertSRGBToLinear());
+  // Framed front w × h on the plane z, bottom at y: a flat panel with a 4 cm raised border
+  function alFront(g, w, h, x, y, z, m = alOak) {
+    g.add(box(w, h, 0.016, m, x, y, z - 0.008));
+    const b = Math.min(0.045, w * 0.12, h * 0.25);
+    g.add(box(w, b, 0.008, m, x, y + h - b, z + 0.004)); g.add(box(w, b, 0.008, m, x, y, z + 0.004));
+    for (const sx of [-1, 1]) g.add(box(b, h - 2 * b, 0.008, m, x + sx * (w / 2 - b / 2), y + b, z + 0.004));
+  }
+  // Case W × D × H on a 4 cm set-back plinth; rows bottom → top: ['d', share] drawer or ['o', share] open niche
+  function alvenCase(W, D, H, rows) {
+    const g = new THREE.Group(), t = 0.02, pl = 0.04, top = 0.025, zf = D / 2, ih = H - top - pl - t, tot = rows.reduce((a, r) => a + r[1], 0);
+    g.add(box(W - 0.06, pl, D - 0.06, alDark, 0, 0, -0.01));
+    for (const sx of [-1, 1]) g.add(box(t, H - top - pl, D, alOak, sx * (W / 2 - t / 2), pl, 0));
+    g.add(box(W - 2 * t, t, D, alOak, 0, pl, 0)); g.add(box(W + 0.01, top, D + 0.01, alOak, 0, H - top, 0.005));
+    g.add(box(W - 2 * t, ih, 0.012, alOak, 0, pl + t, -D / 2 + 0.006));
+    let y = pl + t;
+    rows.forEach(([k, s], i) => {
+      const hh = s / tot * ih;
+      if (k === 'd') {
+        g.add(box(W - 2 * t, hh - 0.004, D - 0.04, alOak, 0, y + 0.002, -0.01));
+        alFront(g, W - 2 * t - 0.006, hh - 0.006, 0, y + 0.003, zf);
+        g.add(box(Math.min(0.32, W * 0.4), 0.012, 0.014, alHandle, 0, y + hh * 0.62, zf + 0.012));
+      } else if (i > 0) g.add(box(W - 2 * t, t, D - 0.01, alOak, 0, y, 0));
+      y += hh;
+    });
+    return g;
+  }
+  // Dresuar / makyaj masası 100 × 45 × 82,4: top on two side panels, a framed drawer under the top, open below
+  function alvenDresuar() {
+    const g = new THREE.Group(), W = 1.0, D = 0.45, H = 0.824, t = 0.03, dh = 0.14;
+    for (const sx of [-1, 1]) g.add(box(t, H - 0.025, D, alOak, sx * (W / 2 - t / 2), 0, 0));
+    g.add(box(W + 0.01, 0.025, D + 0.01, alOak, 0, H - 0.025, 0.005));
+    g.add(box(W - 2 * t, dh, D - 0.03, alOak, 0, H - 0.025 - dh, -0.015));
+    alFront(g, W - 2 * t - 0.006, dh - 0.008, 0, H - 0.025 - dh + 0.004, D / 2);
+    g.add(box(0.3, 0.012, 0.014, alHandle, 0, H - 0.025 - dh * 0.42, D / 2 + 0.012));
+    g.add(box(W - 2 * t, 0.08, 0.018, alOak, 0, 0.08, -D / 2 + 0.02));
+    return g;
+  }
+  // Bed: headboard Wh wide × 122,9 × 7 in an oak frame with a padded panel; frame bed Wf × bedL on short square legs, or a bazalı box base
+  function alvenBed(Wh, Wf, bedL, baza) {
+    const g = new THREE.Group(), L = 0.07 + bedL, zh = -L / 2 + 0.035, zb = -L / 2 + 0.07 + bedL / 2, Hh = 1.229;
+    g.add(box(Wh, Hh, 0.07, alOak, 0, 0, zh));
+    const pw = Wh - 0.16, py0 = 0.64, ph = Hh - 0.08 - py0, cw = pw / 4, chh = ph / 2;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) g.add(rbox(cw - 0.008, chh - 0.008, 0.05, 0.02, alBej, -pw / 2 + cw * (i + 0.5), py0 + chh * j + 0.004, zh + 0.04));
+    if (baza) {
+      g.add(box(Wf - 0.1, 0.06, bedL - 0.1, alDark, 0, 0, zb));
+      g.add(box(Wf, 0.374 - 0.06, bedL, alOak, 0, 0.06, zb));
+      alFront(g, Wf - 0.02, 0.374 - 0.08, 0, 0.07, zb + bedL / 2);
+    } else {
+      const legH = 0.2, xs = Wf / 2 - 0.04;
+      for (const sx of [-1, 1]) for (const z of [-bedL / 2 + 0.05, 0, bedL / 2 - 0.05]) g.add(box(0.05, legH, 0.05, alOak, sx * xs, 0, zb + z));
+      for (const sx of [-1, 1]) g.add(box(0.03, 0.371 - legH, bedL, alOak, sx * (Wf / 2 - 0.015), legH, zb));
+      g.add(box(Wf, 0.371 - legH, 0.03, alOak, 0, legH, zb + bedL / 2 - 0.015));
+      g.add(box(Wf - 0.06, 0.03, bedL - 0.04, alOak, 0, 0.3, zb));      // slat deck
+    }
+    const bd = new THREE.Group(); bedding(bd, baza ? 0.374 + 0.2 : 0.33 + 0.22, -L / 2 + 0.07); bd.scale.x = (Wf > 1.8 ? 1.8 : 1.6) / 1.6; g.add(bd);
+    return g;
+  }
+  // Wardrobe W × 62 × 219,8: framed doors (mirror panels on the doors listed), small dark knobs, cornice top, set-back plinth
+  function alvenDolap(W, n, mirrors = []) {
+    const g = new THREE.Group(), D = 0.62, H = 2.198, pl = 0.06, top = 0.03, dw = W / n, zf = D / 2, bh = H - pl - top;
+    g.add(box(W - 0.06, pl, D - 0.06, alDark, 0, 0, -0.01));
+    g.add(box(W, bh, D - 0.02, alOak, 0, pl, -0.01));
+    g.add(box(W + 0.02, top, D + 0.01, alOak, 0, H - top, 0.005));
+    for (let i = 0; i < n; i++) {
+      const x = -W / 2 + dw * (i + 0.5), w = dw - 0.006;
+      alFront(g, w, bh - 0.01, x, pl + 0.005, zf);
+      if (mirrors.includes(i)) { const b = 0.045; g.add(box(w - 2 * b, bh - 0.01 - 2 * b, 0.004, mirrorMat, x, pl + 0.005 + b, zf + 0.002)); }
+      const edge = (i % 2 === 0 && i + 1 < n) ? 1 : -1;
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), alHandle); k.position.set(x + edge * (w / 2 - 0.04), pl + bh * 0.48, zf + 0.012); g.add(shade(k));
+    }
+    return g;
+  }
+  // Makyaj masası pufu: round, pumpkin-ribbed beige pouf (about Ø 40 × 45; the site gives no size for it)
+  function alvenPuf() {
+    const g = new THREE.Group();
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), alBej);
+      s.scale.set(0.085, 0.225, 0.085); s.position.set(0.115 * Math.cos(a), 0.225, 0.115 * Math.sin(a)); g.add(shade(s));
+    }
+    g.add(cyl(0.13, 0.13, 0.44, alBej, 0, 0.005, 0));
+    return g;
+  }
+  // Boy aynası 54 × 35 × 183: oak-framed mirror leaning back on a strut
+  function alvenBoyAyna() {
+    const g = new THREE.Group(), w = 0.54, h = 1.83, tilt = 8 * Math.PI / 180, b = 0.05, p = new THREE.Group();
+    p.add(box(w, h, 0.03, alOak, 0, 0, -0.015));
+    p.add(box(w - 2 * b, h - 2 * b, 0.004, mirrorMat, 0, b, 0.002));
+    p.position.z = 0.14; p.rotation.x = -tilt; g.add(p);
+    const s = box(0.04, 1.2, 0.03, alOak, 0, 0, -0.08); s.rotation.x = 0.22; g.add(s);
+    return g;
+  }
+  // Ayna 74 × 74: rounded-square mirror in a thin brass frame, hung with its centre at 1,40 m
+  function alvenAyna() {
+    const g = new THREE.Group(), y = 1.4, ring = roundedRect(0.74, 0.74, 0.16);
+    ring.holes.push(roundedRect(0.71, 0.71, 0.145));
+    const f = shade(new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 0.03, bevelEnabled: false, curveSegments: 16 }), alGold)); f.position.set(0, y, -0.015); g.add(f);
+    const gl = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(0.71, 0.71, 0.145), { depth: 0.006, bevelEnabled: false, curveSegments: 16 }), mirrorMat); gl.position.set(0, y, -0.008); g.add(gl);
+    return g;
+  }
+  // Bench 120 × 46 × 42,5: two beige seat cushions on an oak frame with square legs
+  function alvenBench() {
+    const g = new THREE.Group(), W = 1.2, D = 0.46;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(box(0.045, 0.34, 0.045, alOak, sx * (W / 2 - 0.05), 0, sz * (D / 2 - 0.05)));
+    g.add(box(W - 0.06, 0.05, D - 0.06, alOak, 0, 0.29, 0));
+    for (const sx of [-1, 1]) g.add(rbox(W / 2 - 0.005, 0.09, D, 0.035, alBej, sx * W / 4, 0.335, 0));
+    return g;
+  }
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
     karyola: { name: 'Karyola 160 + başlık', dims: '175 × 226 × 100 cm', w: 1.75, d: 2.26, fabric: true, make: it => bed160(it.color) },
@@ -2425,6 +2537,21 @@ window.addEventListener('error', e => {
     helsa3: { name: "Helsa üçlü koltuk (relax)", dims: '228 × 95 × 79 cm (oturum 180 × 61,5, yükseklik 41)', w: 2.28, d: 0.95, shape: 'sofa', price: 46083.9, url: 'https://www.kelebek.com/helsa-uclu-koltuk-krem-3120027880', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hkrem', make: it => helsaSofa(2.28, it.color) },
     helsa2: { name: "Helsa ikili koltuk (relax)", dims: '198 × 95 × 79 cm (oturum 150 × 61,5, yükseklik 41)', w: 1.98, d: 0.95, shape: 'sofa', price: 39911.4, url: 'https://www.kelebek.com/p-17278', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hvizon', make: it => helsaSofa(1.98, it.color) },
     helsaBerjer: { name: 'Helsa berjer', dims: '76 × 84,5 × 89 cm (oturum yüksekliği 46)', w: 0.76, d: 0.845, shape: 'armchair', price: 21362.61, url: 'https://www.kelebek.com/helsa-berjer-yesil-3120027839', fabric: true, fabrics: ['hkrem', 'hvizon', 'hyesil'], defColor: 'hyesil', make: it => helsaBerjer(it.color) },
+    alvenKaryola160: { name: 'Alven karyola 160 × 200 + başlık', dims: 'başlık 185,1 × 7 × 122,9 + karyola 173,4 × 206,2 × 37,1 cm', w: 1.851, d: 2.132, shape: 'bed', price: 19280, url: 'https://www.kelebek.com/p-17640', make: () => alvenBed(1.851, 1.734, 2.062) },
+    alvenBazali160: { name: 'Alven bazalı karyola 160 × 200 + başlık', dims: 'başlık 185,1 × 7 × 122,9 + bazalı karyola 165,2 × 211,3 × 37,4 cm', w: 1.851, d: 2.183, shape: 'bed', price: 28580, url: 'https://www.kelebek.com/p-17625', make: () => alvenBed(1.851, 1.652, 2.113, true) },
+    alvenKaryola180: { name: 'Alven karyola 180 × 200 + başlık', dims: 'başlık 205,1 × 7 × 122,9 + karyola 193,4 × 206,2 × 37,1 cm', w: 2.051, d: 2.132, shape: 'bed', price: 20680, url: 'https://www.kelebek.com/p-17943', make: () => alvenBed(2.051, 1.934, 2.062) },
+    alvenKomodin: { name: 'Alven komodin', dims: '55 × 45 × 36,5 cm', w: 0.55, d: 0.45, shape: 'cabinet', price: 4890, url: 'https://www.kelebek.com/p-17636', make: () => alvenCase(0.55, 0.45, 0.365, [['d', 1]]) },
+    alvenYuksekKomodin: { name: 'Alven yüksek komodin', dims: '55 × 45 × 61 cm', w: 0.55, d: 0.45, shape: 'cabinet', price: 5790, url: 'https://www.kelebek.com/p-17638', make: () => alvenCase(0.55, 0.45, 0.61, [['o', 1.2], ['d', 1]]) },
+    alvenSifonyer: { name: 'Alven geniş şifonyer', dims: '100 × 45 × 82,4 cm', w: 1.0, d: 0.45, shape: 'cabinet', price: 15190, url: 'https://www.kelebek.com/p-17621', make: () => alvenCase(1.0, 0.45, 0.824, [['d', 1], ['d', 1], ['d', 1]]) },
+    alvenDarSifonyer: { name: 'Alven dar şifonyer', dims: '55 × 45 × 107 cm', w: 0.55, d: 0.45, shape: 'cabinet', price: 11090, url: 'https://www.kelebek.com/p-17619', make: () => alvenCase(0.55, 0.45, 1.07, [['d', 1], ['d', 1], ['d', 1], ['o', 0.9]]) },
+    alvenDresuar: { name: 'Alven dresuar / makyaj masası', dims: '100 × 45 × 82,4 cm', w: 1.0, d: 0.45, shape: 'table', price: 6790, url: 'https://www.kelebek.com/p-17633', make: alvenDresuar },
+    alvenPuf: { name: 'Alven makyaj masası pufu', dims: 'yaklaşık Ø 40 × 45 cm (sitede ölçü yok)', w: 0.4, d: 0.4, shape: 'pouf', price: 6890, url: 'https://www.kelebek.com/alven-makyaj-masasi-puf-3120031038', make: alvenPuf },
+    alvenBench: { name: 'Alven bench', dims: '120 × 46 × 42,5 cm', w: 1.2, d: 0.46, shape: 'pouf', price: 6090, url: 'https://www.kelebek.com/p-17857', make: alvenBench },
+    alvenDolap4: { name: 'Alven 4 kapaklı dolap', dims: '188,6 × 62 × 219,8 cm', w: 1.886, d: 0.62, shape: 'cabinet', price: 38190, url: 'https://www.kelebek.com/p-17622', make: () => alvenDolap(1.886, 4) },
+    alvenDolap5: { name: 'Alven 5 kapaklı dolap (2 aynalı)', dims: '236,9 × 62 × 219,8 cm', w: 2.369, d: 0.62, shape: 'cabinet', price: 51090, url: 'https://www.kelebek.com/p-17623', make: () => alvenDolap(2.369, 5, [1, 3]) },
+    alvenDolap6: { name: 'Alven 6 kapaklı dolap (4 aynalı)', dims: '279,2 × 62 × 219,8 cm', w: 2.792, d: 0.62, shape: 'cabinet', price: 62690, url: 'https://www.kelebek.com/p-17624', make: () => alvenDolap(2.792, 6, [1, 2, 3, 4]) },
+    alvenBoyAyna: { name: 'Alven boy aynası', dims: '54 × 35 × 183 cm', w: 0.54, d: 0.35, shape: 'box', price: 6690, url: 'https://www.kelebek.com/p-17942', make: alvenBoyAyna },
+    alvenAyna: { name: 'Alven ayna (duvara)', dims: '74 × 74 × 5 cm, merkezi 140 cm', w: 0.74, d: 0.03, shape: 'box', wall: true, price: 8590, url: 'https://www.kelebek.com/p-17859', make: alvenAyna }
   };
   // Kelebek list prices (Satış Fiyatı, before basket discounts) and product pages, read on kelebek.com on 28.11.2026.
   // Karyola = başlıksız karyola 13.489,08 + başlık 19.588,67. Berjer = Bohemia ahşap kollu berjer. Kitaplık had no price on the site.
@@ -2460,7 +2587,7 @@ window.addEventListener('error', e => {
     lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : k.startsWith('helsa') ? 'Kelebek Helsa' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : k.startsWith('helsa') ? 'Kelebek Helsa' : k.startsWith('alven') ? 'Kelebek Alven' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
