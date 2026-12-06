@@ -124,6 +124,8 @@ body.full .stage { height: auto; min-height: 0; }
 dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
 .pf .dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pf label[hidden] { display: none; }
+#photo-dlg { width: min(1100px, calc(100vw - 32px)); }
+#photo-dlg img { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--stage); }
 @media (max-width: 560px) { h1 { font-size: 22px; } .hint { display: none; } .spacer { display: none; } }
 </style>
 </head>
@@ -157,6 +159,7 @@ dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
     <button class="btn" id="io-btn">Yerleşim</button>
     <button class="btn" id="reset-btn">Başa al</button>
     <button class="btn" id="def-btn" title="Bu evin şu anki yerleşimini varsayılan yapar">Varsayılan yap</button>
+    <button class="btn primary" id="photo-btn" title="Şu anki bakıştan yüksek çözünürlüklü render">Fotoğraf çek</button>
   </div>
 
   <div class="stage" id="stage">
@@ -215,6 +218,16 @@ dialog.io .pf textarea { height: 70px; font: 14px var(--font-body); }
       <div class="row"><button type="submit" class="btn primary">Kaydet</button><span class="spacer"></span><button type="button" class="btn" id="prod-cancel">Vazgeç</button></div>
       <div class="row"><span class="msg" id="prod-msg" role="status"></span></div>
     </form>
+  </dialog>
+  <dialog class="io" id="photo-dlg" aria-labelledby="photo-title">
+    <h2 id="photo-title">Render fotoğrafı</h2>
+    <p>Şu anki bakıştan, etiketler ve kapı çizgileri olmadan çizildi. Göz hizasında bir kare için önce "Koltuktan" bakışını seçin ya da WASD ile gezin.</p>
+    <img id="photo-img" alt="Salonun render fotoğrafı">
+    <div class="row">
+      <a class="btn primary" id="photo-dl" download="salon-render.jpg">İndir</a>
+      <span class="spacer"></span>
+      <button class="btn" id="photo-close">Kapat</button>
+    </div>
   </dialog>
   <p class="note" id="house-note"></p>
 </div>
@@ -2443,8 +2456,65 @@ window.addEventListener('error', e => {
     for (const sx of [-1, 1]) g.add(rbox(W / 2 - 0.005, 0.09, D, 0.035, alBej, sx * W / 4, 0.335, 0));
     return g;
   }
+  // ---- Perde ve halı. Curtain: a rod at 2,53 m, a full-width sheer (tül) close to the wall and two gathered side panels
+  // in the chosen fabric colour; its back (local -z) goes against the window wall.
+  const rodMat = M(0x9a7b4f, 0.35, { metalness: 0.6 });
+  const sheerMat = new THREE.MeshStandardMaterial({ color: 0xf7f5f0, roughness: 0.9, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+  function wavyPanel(w, h, folds, amp, m) {
+    const geo = new THREE.PlaneGeometry(w, h, Math.max(16, folds * 8), 1), p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w + 0.5) * folds * Math.PI * 2) * amp);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, m);
+  }
+  function perde(W, f) {
+    const c = FAB[f] || FAB.krem, g = new THREE.Group(), top = 2.5, h = top - 0.02, zb = -0.08;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, W + 0.12, 12), rodMat);
+    rod.rotation.z = Math.PI / 2; rod.position.set(0, top + 0.03, zb + 0.06); g.add(rod);
+    for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), rodMat); k.position.set(s * (W / 2 + 0.07), top + 0.03, zb + 0.06); g.add(k); }
+    const tul = wavyPanel(W - 0.04, h, Math.round(W / 0.12), 0.018, sheerMat);
+    tul.position.set(0, 0.01 + h / 2, zb + 0.035); tul.receiveShadow = true; g.add(tul);
+    const fm = new THREE.MeshStandardMaterial({ color: c.m[0].color.clone(), roughness: 0.95, side: THREE.DoubleSide });
+    const pw = Math.min(0.75, W * 0.28);
+    for (const s of [-1, 1]) {
+      const p = wavyPanel(pw, h, Math.max(3, Math.round(pw / 0.11)), 0.035, fm);
+      p.position.set(s * (W / 2 - pw / 2), 0.01 + h / 2, zb + 0.1); g.add(shade(p));
+    }
+    return g;
+  }
+  // Rug: low pile with a little speckle, a double border line and a faint diamond pattern, tinted with the chosen colour
+  let rugTex = null;
+  function rugTexture() {
+    if (rugTex) return rugTex;
+    const c = document.createElement('canvas'); c.width = 768; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 768, 512);
+    let seed = 5; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 16000; i++) { g.fillStyle = rnd() < 0.55 ? `rgba(0,0,0,${0.03 + rnd() * 0.05})` : 'rgba(255,255,255,0.1)'; g.fillRect(rnd() * 768, rnd() * 512, 1 + rnd() * 2, 1 + rnd() * 2); }
+    g.save(); g.beginPath(); g.rect(64, 64, 640, 384); g.clip();
+    g.strokeStyle = 'rgba(60,45,30,0.12)'; g.lineWidth = 2;
+    for (let x = -448; x < 768; x += 64) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 384, 448); g.stroke(); g.beginPath(); g.moveTo(x, 448); g.lineTo(x + 384, 64); g.stroke(); }
+    g.restore();
+    g.strokeStyle = 'rgba(60,45,30,0.3)'; g.lineWidth = 10; g.strokeRect(32, 32, 704, 448);
+    g.strokeStyle = 'rgba(60,45,30,0.2)'; g.lineWidth = 3; g.strokeRect(56, 56, 656, 400);
+    rugTex = new THREE.CanvasTexture(c); rugTex.encoding = THREE.sRGBEncoding; rugTex.anisotropy = maxAniso;
+    return rugTex;
+  }
+  function hali(W, D, f) {
+    const c = FAB[f] || FAB.krem, g = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ map: rugTexture(), color: c.m[0].color.clone().lerp(new THREE.Color(1, 1, 1), 0.12), roughness: 1 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, 0.014, D), m); mesh.position.y = 0.013; mesh.receiveShadow = true; g.add(mesh);
+    return g;
+  }
   // w = width along local x, d = depth along local z (metres)
   const CATALOG = {
+    perde200: { name: 'Fon perde + tül, 200 cm korniş', dims: '200 × 16 × 253 cm', w: 2.0, d: 0.16, wall: true, drape: true, fabric: true, defColor: 'krem', make: it => perde(2.0, it.color) },
+    perde250: { name: 'Fon perde + tül, 250 cm korniş', dims: '250 × 16 × 253 cm', w: 2.5, d: 0.16, wall: true, drape: true, fabric: true, defColor: 'krem', make: it => perde(2.5, it.color) },
+    perde280: { name: 'Fon perde + tül, 280 cm korniş', dims: '280 × 16 × 253 cm', w: 2.8, d: 0.16, wall: true, drape: true, fabric: true, defColor: 'krem', make: it => perde(2.8, it.color) },
+    perde300: { name: 'Fon perde + tül, 300 cm korniş', dims: '300 × 16 × 253 cm', w: 3.0, d: 0.16, wall: true, drape: true, fabric: true, defColor: 'krem', make: it => perde(3.0, it.color) },
+    hali200: { name: 'Halı 200 × 300', dims: '300 × 200 cm', w: 3.0, d: 2.0, flat: true, fabric: true, defColor: 'sutlukahve', make: it => hali(3.0, 2.0, it.color) },
+    hali160: { name: 'Halı 160 × 230', dims: '230 × 160 cm', w: 2.3, d: 1.6, flat: true, fabric: true, defColor: 'sutlukahve', make: it => hali(2.3, 1.6, it.color) },
+    zigon: { name: 'Bohemia zigon sehpa (3\'lü)', dims: '67 × 40 × 59,5 cm (en büyüğü)', w: 0.67, d: 0.4, make: zigon },
+    lamba: { name: 'Lambader', dims: 'Ø 42 × 153 cm', w: 0.42, d: 0.42, make: floorLamp },
     camasir: { name: 'Çamaşır makinesi', dims: '60 × 58 × 85 cm', w: 0.6, d: 0.61, make: washer },
     kurutma: { name: 'Kurutma makinesi 10 kg', dims: '60 × 61 × 85 cm', w: 0.6, d: 0.61, make: dryerUnit },
     kule: { name: 'Çamaşır + kurutma makinesi (üst üste)', dims: '60 × 61 × 172 cm', w: 0.6, d: 0.61, make: stackedLaundry },
@@ -2512,7 +2582,7 @@ window.addEventListener('error', e => {
     lidya: [10575.58, KB + 'lidya-kitaplik-3200394563']
   };
   Object.entries(PRICES).forEach(([k, [p, url]]) => { if (CATALOG[k]) { if (CATALOG[k].price == null) CATALOG[k].price = p; if (!CATALOG[k].url) CATALOG[k].url = url; } });
-  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : k.startsWith('helsa') ? 'Kelebek Helsa' : k.startsWith('alven') ? 'Kelebek Alven' : 'Kelebek Bohemia'; });
+  Object.keys(CATALOG).forEach(k => { CATALOG[k].brand = /^(perde|hali)/.test(k) ? 'Perde ve halı' : ['tvset', 'besta240', 'besta240sol', 'tvduvar', 'lamba'].includes(k) ? 'IKEA' : ['camasir', 'kurutma', 'kule'].includes(k) ? 'Arçelik' : k === 'marsana' || k === 'marsanasol' ? 'Enza Home' : k.startsWith('grove') ? 'Kelebek Grove' : k.startsWith('soffice') ? 'Kelebek Soffice' : k === 'lidya' ? 'Kelebek Lidya' : k === 'marvin' ? 'Kelebek Marvin' : k.startsWith('enza') ? 'Enza Home' : k.startsWith('legna') ? 'Doğtaş Legna' : k.startsWith('normod') ? 'Normod' : k.startsWith('helsa') ? 'Kelebek Helsa' : k.startsWith('alven') ? 'Kelebek Alven' : 'Kelebek Bohemia'; });
 
   // Brand products added by the household. Each is drawn with the shape of its type, sized to its own measurements (cm).
   const SHAPES = {
@@ -2590,7 +2660,7 @@ window.addEventListener('error', e => {
       name: 'Hilal Konutları', store: 'bohemia-salon-layout-v1', build: buildOriginal,
       sub: 'Hilal Konutları · salon 4,70 × 3,59 m · tavan ≈ 2,6 m · eşyalar evin her odasına taşınabilir',
       note: 'Oda ölçüleri yerinde ölçülen değerler; kapı, pencere, kalorifer ve TV prizinin yeri fotoğraflardan tahmin.',
-      salon: [0, 4.7, 0, 3.59], bounds: [-4.04, 4.8, -2.2, 6.16],
+      salon: [0, 4.7, 0, 3.59], bounds: [-4.04, 4.8, -2.2, 6.16], dress: ['perde250', 4.62, 1.575, 3],
       persp: { pos: [-0.9, 4.0, 6.0], target: [2.35, 0.5, 1.8] },
       sun: { pos: [8.2, 3.6, 1.2], target: [2.35, 0, 1.8] },
       lights: [[2.35, 1.8], [2.95, -1.1], [-2.57, 4.06], [1.14, 4.88]],
@@ -2608,7 +2678,7 @@ window.addEventListener('error', e => {
       name: 'VIP Kurtköy', store: 'bohemia-ac-blok-layout-v1', build: buildAC, wallColor: 0xd9ccb5,   // warm cream, as in the listing photos
       sub: 'VIP Kurtköy · 2+1 A&C Blok · net 78,84 m² · salon 24,64 m² · eşyalar evin her odasına taşınabilir',
       note: 'Ev, 2+1 A&C Blok (Luna 2+1) planından kuruldu: her odanın zemini plandaki net alana tam eşit, oda biçimleri ve yerleşimi tam daire planının oranlarına göre, kapı, pencere, kolon ve duvar çıkıntıları ilan fotoğraflarına göre (birkaç santimetre paylı); tavan yüksekliği 2,6 m varsayıldı. Mutfak tezgâhı ve banyo eşyaları sabittir.',
-      salon: [0, 6.0, 0, 4.19], bounds: [-1.6, 13.15, -2.77, 4.29],
+      salon: [0, 6.0, 0, 4.19], bounds: [-1.6, 13.15, -2.77, 4.29], dress: ['perde280', 0.08, 2.09, 1],
       persp: { pos: [-1.4, 5.4, 8.8], target: [3.0, 0.5, 2.09] },
       sun: { pos: [-3, 9, 8], target: [5.8, 0, 0.7] },
       lights: [[3.0, 2.09], [2.47, -1.4], [10.23, 2.1], [11.1, -1.3], [5.6, -0.6], [7.1, 1.4]],
@@ -2627,7 +2697,7 @@ window.addEventListener('error', e => {
       name: 'Kayışehri', store: 'bohemia-abef-a-layout-v1', build: buildABEF,
       sub: 'Kayışehri · 2+1 A-B-E-F Blok, A tipi · net 81,00 m² · salon 23,00 m² · eşyalar evin her odasına taşınabilir',
       note: 'Ev, A-B-E-F Blok A tipi daire planından ölçeklendi: oda alanları plandaki net değerler, duvar, kapı ve pencere yerleri plandan yaklaşık; tavan yüksekliği 2,6 m varsayıldı. Mutfak tezgâhı ve banyo eşyaları sabittir.',
-      salon: [0, 5.85, 0, 3.93], bounds: [-4.2, 8.95, -0.1, 7.7],
+      salon: [0, 5.85, 0, 3.93], bounds: [-4.2, 8.95, -0.1, 7.7], dress: ['perde200', 2.9, 0.08, 0],
       persp: { pos: [-1.2, 5.2, -4.4], target: [2.92, 0.5, 1.96] },
       lights: [[2.92, 1.96], [7.4, 3.9], [-2.1, 2.5], [-2.6, 5.8], [1.5, 4.6], [2.6, 6.4], [4.85, 5.2]],
       layout: [
@@ -2649,6 +2719,7 @@ window.addEventListener('error', e => {
       name: 'VIP Kurtköy B', store: 'bohemia-ac-blok-b-layout-v1', mirror: true, mirrorOf: 'ac', plainWalls: true,
       sub: a.sub.replace('VIP Kurtköy ·', 'VIP Kurtköy B (VIP Kurtköy\'ün ayna simetriği) ·'),
       salon: [-a.salon[1], -a.salon[0], a.salon[2], a.salon[3]],
+      dress: [a.dress[0], -a.dress[1], a.dress[2], (4 - a.dress[3]) % 4],
       bounds: [-a.bounds[1], -a.bounds[0], a.bounds[2], a.bounds[3]],
       persp: { pos: mx(a.persp.pos), target: mx(a.persp.target) },
       sun: { pos: mx(a.sun.pos), target: mx(a.sun.target) },
@@ -2678,6 +2749,7 @@ window.addEventListener('error', e => {
     Object.assign(o, {
       mirror: true,
       salon: [-o.salon[1], -o.salon[0], o.salon[2], o.salon[3]],
+      dress: ['perde300', -1.7, 6.2, 2],                                         // over the salon window and balcony door
       bounds: [-o.bounds[1], -o.bounds[0], o.bounds[2], o.bounds[3]],
       persp: { pos: mx(o.persp.pos), target: mx(o.persp.target) },
       layout: o.layout.map(([t, x0, y0, x1, y1, r]) => [t, -x1, y0, -x0, y1, (4 - r) % 4])
@@ -2730,6 +2802,24 @@ window.addEventListener('error', e => {
       fetch(apiFor(k), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }).catch(() => { /* server stopped */ });
     }, 300);
   }
+  // Curtains and a rug joined later: add them once to a salon arranged before (curtain on the salon window, rug under the
+  // coffee table, turned with it). flag names the copy (browser or file); returns true when the list grew.
+  function dressSalon(list, k, flag) {
+    const h = HOUSES[k], dk = 'perde-hali-added-' + flag + k;
+    try {
+      if (!h || !h.dress || localStorage.getItem(dk)) return false;
+      const sp = h.salon, inSalon = i => i.x >= sp[0] && i.x <= sp[1] && i.z >= sp[2] && i.z <= sp[3];
+      let grew = false;
+      if (!list.some(i => CATALOG[i.type] && CATALOG[i.type].drape && inSalon(i))) { const [t, x, z, r] = h.dress; list.push({ id: nextId++, type: t, x, z, r }); grew = true; }
+      if (!list.some(i => CATALOG[i.type] && CATALOG[i.type].flat && inSalon(i))) {
+        const t = list.find(i => inSalon(i) && shapeOf(i) === 'coffee');
+        list.push({ id: nextId++, type: 'hali200', x: t ? t.x : (sp[0] + sp[1]) / 2, z: t ? t.z : (sp[2] + sp[3]) / 2, r: t ? t.r : (sp[1] - sp[0] >= sp[3] - sp[2] ? 0 : 1) });
+        grew = true;
+      }
+      localStorage.setItem(dk, '1');
+      return grew;
+    } catch (e) { return false; }
+  }
   function syncFromServer(k) {
     fetch(apiFor(k), { cache: 'no-store' }).then(r => {
       // Only the app's own server.js sends this header; a plain web host (GitHub Pages) does not, so the browser keeps the layout there.
@@ -2747,6 +2837,7 @@ window.addEventListener('error', e => {
           parsed.push({ id: nextId++, type: 'kule', x: 7.82, z: 2.15, r: 3 }); localStorage.setItem('vip-kule-added-file', '1'); grew = true;
         }
       } catch (e) { /* storage unavailable */ }
+      if (dressSalon(parsed, k, 'file-')) grew = true;
       select(null); items.forEach(removeItemObject); items = parsed; items.forEach(addItemObject);
       history.length = 0; lastSnap = snap(); undoBtn.disabled = true;
       refreshFootprints(); setChip(); renderLegend();
@@ -2800,7 +2891,7 @@ window.addEventListener('error', e => {
     const obj = it.obj;
     obj.position.set(it.x, 0, it.z);
     obj.rotation.y = it.r * Math.PI / 2;
-    const y = 0.006, p = it.fp.geometry.attributes.position;
+    const y = CATALOG[it.type].flat ? 0.024 : 0.006, p = it.fp.geometry.attributes.position;
     outline(it).forEach(([x, z], i) => p.setXYZ(i, x, y, z));
     p.needsUpdate = true;
     renderer.shadowMap.needsUpdate = true;
@@ -2872,9 +2963,11 @@ window.addEventListener('error', e => {
   function problems(it) {
     const list = [];
     const onWall = x => !!CATALOG[x.type].wall;
-    items.forEach(o => { if (o !== it && !tucks(it, o) && onWall(it) === onWall(o) && overlaps(it, o)) list.push(CATALOG[o.type].name); });
-    FIXTURES.forEach(f => { if (onWall(it)) return; if (partsOf(it).some(r => rectsMeet(r, f))) list.push(f.name); });
-    list.push(...doorHits(it));
+    // Rugs lie under everything and curtains hang over doors and furniture, so neither is flagged for those
+    const flat = x => !!CATALOG[x.type].flat;
+    items.forEach(o => { if (o !== it && !flat(it) && !flat(o) && !tucks(it, o) && onWall(it) === onWall(o) && overlaps(it, o)) list.push(CATALOG[o.type].name); });
+    FIXTURES.forEach(f => { if (onWall(it) || flat(it)) return; if (partsOf(it).some(r => rectsMeet(r, f))) list.push(f.name); });
+    if (!flat(it) && !CATALOG[it.type].drape) list.push(...doorHits(it));
     return list;
   }
   function refreshFootprints() {
@@ -3334,7 +3427,10 @@ window.addEventListener('error', e => {
     downAt = [e.clientX, e.clientY];
     const it = pickItem(e);
     if (!it) return;
+    const wasSel = selected === it;
     select(it);
+    // A rug covers much of the floor: the first touch only selects it, so dragging there still turns the room
+    if (CATALOG[it.type].flat && !wasSel) return;
     const p = floorPoint(e);
     if (!p) return;
     drag = { it, ox: it.x - p.x, oz: it.z - p.z, moved: false };
@@ -3482,6 +3578,7 @@ window.addEventListener('error', e => {
         localStorage.setItem(STORE_KEY, JSON.stringify(items.map(({ type, x, z, r, color }) => ({ type, x, z, r, color }))));
       }
     } catch (e) { /* storage unavailable */ }
+    if (dressSalon(items, hKey, '')) { try { localStorage.setItem(STORE_KEY, layoutJson()); } catch (e) { /* ignore */ } }
     items.forEach(addItemObject);
     history.length = 0; lastSnap = snap(); undoBtn.disabled = true;
     clearTimeout(putTimer);
@@ -3496,6 +3593,31 @@ window.addEventListener('error', e => {
     pressView('persp'); goTo('persp', first);
   }
   houseSel.addEventListener('change', () => loadHouse(houseSel.value, false));
+
+  // Render photo: the current view drawn at about 2400 px on its long side, without labels, door arcs and footprints
+  const photoDlg = document.getElementById('photo-dlg'), photoImg = document.getElementById('photo-img'), photoDl = document.getElementById('photo-dl');
+  function takePhoto() {
+    const was = selected; select(null);
+    const hidden = [], hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
+    items.forEach(i => hide(i.fp));
+    hg.traverse(o => { if (o.userData.label || o.isLine || (o.isMesh && o.geometry && o.geometry.type === 'RingGeometry')) hide(o); });
+    const w0 = stage.clientWidth, h0 = stage.clientHeight, pr0 = renderer.getPixelRatio(), k = 2400 / Math.max(w0, h0);
+    let url = '';
+    try {
+      renderer.setPixelRatio(1); renderer.setSize(Math.round(w0 * k), Math.round(h0 * k), false);
+      renderer.shadowMap.needsUpdate = true;
+      renderer.render(scene, camera);
+      url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+    } catch (e) { url = ''; }
+    renderer.setPixelRatio(pr0); renderer.setSize(w0, h0, false);
+    hidden.forEach(o => { o.visible = true; });
+    select(was); renderer.shadowMap.needsUpdate = true;
+    if (!url) { chipNote('Fotoğraf çizilemedi.', 'Tarayıcı bu boyutta çizime izin vermedi.'); return; }
+    photoImg.src = url; photoDl.href = url;
+    if (photoDlg.showModal) photoDlg.showModal(); else photoDlg.setAttribute('open', '');
+  }
+  document.getElementById('photo-btn').addEventListener('click', takePhoto);
+  document.getElementById('photo-close').addEventListener('click', () => photoDlg.close ? photoDlg.close() : photoDlg.removeAttribute('open'));
 
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
