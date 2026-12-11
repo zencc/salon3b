@@ -988,6 +988,78 @@ window.addEventListener('error', e => {
     glassPanel(0.9, 0.02, 3.3, 6.71);
   }
 
+  // ---------- TOKİ Maltepe Atışokulu: 2+1 Tip 3 (TOKİ satış planı: brüt 86,91 m², net 72,09 m²). TOKİ's plan sheet gives only the
+  // flat's totals and room names (salon, mutfak, yatak odası, ebeveyn yatak odası, banyo+WC, ebeveyn banyosu, antre/hol, balkon),
+  // no room sizes; the rooms are sized as a typical TOKİ 2+1 so that they add up to the net area exactly.
+  // Salon x 0–5,0, z 0–4,0 with the balkon in front of it; mutfak and ebeveyn yatak odası beside it on the same facade,
+  // the hol behind them, yatak odası, banyo and the antre off the hol, the stair landing in the notch at the back.
+  function buildTokiMaltepe(ctx) {
+    const W = 5.0, D = 4.0;
+    roomFloor(0, W, 0, D, 'parke');
+    ctx.places.push({ name: 'Salon', x0: 0, x1: W, z0: 0, z1: D });
+    // Outside walls
+    wall(-T, 10.55, -T, 0, [0, -1], [[0.6, 2.1, 'win'], [2.4, 3.2, 'door'], [3.75, 4.75, 'win'], [5.65, 6.75, 'win'], [8.3, 9.6, 'win']]);
+    wall(-T, 0, -T, 7.5, [-1, 0]);
+    wall(-T, 6.82, 7.4, 7.5, [0, 1], [[0.9, 2.1, 'win']]);                   // yatak odası window at the back
+    wall(6.72, 6.82, 5.3, 7.4, [1, 0], [[6.3, 7.2, 'door']]);                 // entrance from the stair landing
+    wall(6.82, 8.95, 5.3, 5.4, [0, 1]);                                        // hol | landing
+    wall(8.85, 8.95, 5.4, 6.07, [-1, 0]);
+    wall(8.85, 10.55, 5.97, 6.07, [0, 1]);
+    wall(10.45, 10.55, 0, 5.97, [1, 0]);
+    // Balcony parapet
+    wall(-T, 0, -1.45, -T, [-1, 0], [], 1.0);
+    wall(-T, 3.55, -1.45, -1.35, [0, -1], [], 1.0);
+    wall(3.45, 3.55, -1.35, -T, [1, 0], [], 1.0);
+    // Inside walls
+    wall(W, W + T, 0, D);                                                      // salon | mutfak
+    wall(7.25, 7.35, 0, D);                                                    // mutfak | ebeveyn yatak odası
+    wall(0, 10.45, D, D + T, null, [[4.0, 4.9, 'door'], [5.6, 6.35, 'door'], [7.5, 8.3, 'door'], [9.1, 9.75, 'door']]);
+    wall(2.97, 3.07, 4.1, 7.4, null, [[4.3, 5.1, 'door']]);                   // yatak odası door
+    wall(3.07, 5.32, 5.3, 5.4, null, [[3.4, 4.1, 'door']]);                   // hol | banyo; the antre is open to the hol
+    wall(5.22, 5.32, 5.4, 7.4);                                                // banyo | antre
+    wall(8.85, 8.95, 4.1, 5.3);                                                // hol | ebeveyn banyosu
+
+    door(ctx, 'giriş kapısının', 6.72, 7.2, [0, -1], [-1, 0], 0.9, true, entryDoor);
+    door(ctx, 'balkon kapısının', 3.2, -T, [-1, 0], [0, -1], 0.8);            // opens out onto the balcony
+    door(ctx, 'salon kapısının', 4.0, D, [1, 0], [0, -1], 0.9);
+    door(ctx, 'mutfak kapısının', 5.6, D, [1, 0], [0, -1], 0.75);
+    door(ctx, 'ebeveyn yatak odası kapısının', 7.5, D, [1, 0], [0, -1], 0.8);
+    door(ctx, 'ebeveyn banyosu kapısının', 9.1, D + T, [1, 0], [0, 1], 0.65);
+    door(ctx, 'yatak odası kapısının', 2.97, 4.3, [0, 1], [-1, 0], 0.8);
+    door(ctx, 'banyo kapısının', 3.4, 5.4, [1, 0], [0, 1], 0.7);
+
+    const m2 = v => v.toFixed(2).replace('.', ',') + ' m²';
+    addRooms(ctx, [
+      ['Mutfak', m2(2.15 * 4.0), 'seramik', [[W + T, 7.25, 0, D]]],
+      ['E. yatak odası', m2(3.1 * 4.0), 'parke', [[7.35, 10.45, 0, D]]],
+      ['Yatak odası', m2(2.97 * 3.3), 'parke', [[0, 2.97, 4.1, 7.4]]],
+      ['Antre / hol', m2(5.78 * 1.2 + 1.4 * 2.1), 'seramik', [[3.07, 8.85, 4.1, 5.3], [5.32, 6.72, 5.3, 7.4]]],
+      ['Banyo', m2(2.15 * 2.0), 'tile', [[3.07, 5.22, 5.4, 7.4]]],
+      ['E. banyo', m2(1.5 * 1.87), 'tile', [[8.95, 10.45, 4.1, 5.97]]],
+      ['Balkon', m2(3.45 * 1.25), 'tile', [[0, 3.45, -1.35, -T]]]
+    ]);
+
+    // Kitchen: counter with hob and sink along the wall to the ebeveyn yatak odası, fridge at its end by the door
+    fixture(ctx, 'mutfak tezgâhı', 6.65, 7.25, 0, 3.2, 0.86, mat.white);
+    hg.add(box(0.62, 0.04, 3.2, counterTop, 6.94, 0.86, 1.6));
+    hg.add(box(0.45, 0.01, 0.6, mat.dark, 6.96, 0.9, 2.4));
+    hg.add(box(0.42, 0.01, 0.7, steel, 6.97, 0.9, 1.0));
+    [[0, 0.45], [1.55, 3.2]].forEach(([a, b]) => hg.add(box(0.35, 0.7, b - a, mat.white, 7.075, 1.45, (a + b) / 2)));
+    fixture(ctx, 'buzdolabı', 6.6, 7.25, 3.3, 3.95, 1.85, steel);
+    // Banyo: washbasin on the right wall by the door, WC on the left wall, shower in the back right corner
+    fixture(ctx, 'lavabo', 4.62, 5.22, 5.45, 5.95, 0.85, white);
+    fixture(ctx, 'klozet', 3.07, 3.62, 6.7, 7.08, 0.4, white);
+    hg.add(box(0.18, 0.4, 0.38, white, 3.16, 0.4, 6.89));
+    fixture(ctx, 'duş', 4.32, 5.22, 6.5, 7.4, 0.05, white);
+    glassPanel(0.9, 0.02, 4.77, 6.51);
+    // E. banyo: washbasin on the outside wall, WC at the back left, shower in the back right corner
+    fixture(ctx, 'lavabo', 9.95, 10.45, 4.2, 4.75, 0.85, white);
+    fixture(ctx, 'klozet', 8.95, 9.5, 5.45, 5.83, 0.4, white);
+    hg.add(box(0.18, 0.4, 0.38, white, 9.04, 0.4, 5.64));
+    fixture(ctx, 'duş', 9.65, 10.45, 5.12, 5.97, 0.05, white);
+    glassPanel(0.8, 0.02, 10.05, 5.13);
+  }
+
   // Furniture builders. Local front faces +z, width along x.
   // Bohemia 2'li (197) and 3'lü (233) yataklı koltuk, 101 deep, 76,5 high (kelebek.com photos): bouclé body with fat rounded arms,
   // two pillowy back cushions over two seat cushions, on a light oak frame: a thin rail all round just under the body, short square legs at the corners
@@ -2788,6 +2860,21 @@ window.addEventListener('error', e => {
       layout: o.layout.map(([t, x0, y0, x1, y1, r]) => [t, -x1, y0, -x0, y1, (4 - r) % 4])
     });
   }
+  HOUSES.tokimaltepe = {
+    name: 'TOKİ Maltepe Atışokulu', store: 'bohemia-toki-maltepe-layout-v1', build: buildTokiMaltepe,
+    sub: 'TOKİ Maltepe Atışokulu · 2+1 Tip 3 · brüt 86,91 m² · net 72,09 m² · salon 20,00 m² · eşyalar evin her odasına taşınabilir',
+    note: 'Ev, TOKİ\'nin Maltepe Atışokulu konutları satış planındaki 2+1 Tip 3 dairesine göre kuruldu (brüt 86,91 m², net 72,09 m²; odalar: salon, mutfak, yatak odası, ebeveyn yatak odası, banyo, ebeveyn banyosu, antre/hol, balkon). TOKİ planı oda ölçülerini vermediği için oda alanları tipik bir TOKİ 2+1 dairesine göre varsayıldı ve toplamları net alana eşitlendi; oda yerleşimi, kapı ve pencere yerleri de tahmindir. Tavan yüksekliği 2,6 m varsayıldı. Mutfak tezgâhı ve banyo eşyaları sabittir.',
+    salon: [0, 5.0, 0, 4.0], bounds: [-0.1, 10.55, -1.45, 7.5], dress: ['perde300', 1.9, 0.08, 0],
+    persp: { pos: [-2.0, 6.4, -4.4], target: [2.5, 0.5, 2.0] },
+    lights: [[2.5, 2.0], [6.17, 2.0], [8.9, 2.0], [1.48, 5.75], [5.0, 4.7], [6.0, 6.4], [4.15, 6.4], [9.7, 5.0]],
+    layout: [
+      ['sofficeTv', 0, 100, 49.5, 288.5, 1], ['helsa3', 300, 80, 395, 308, 3], ['helsa2', 70, 305, 268, 400, 2],
+      ['sofficeSehpa', 160, 144, 235, 244, 1],
+      ['alvenKaryola160', 831.8, 107.45, 1045, 292.55, 3], ['alvenKomodin', 1000, 52.45, 1045, 107.45, 3], ['alvenKomodin', 1000, 292.55, 1045, 347.55, 3],
+      ['alvenDolap4', 735, 30, 797, 218.6, 1],
+      ['alvenDolap4', 20, 410, 208.6, 472, 0], ['alvenSifonyer', 0, 500, 45, 600, 1]
+    ]
+  };
   // A layout mirrored left to right: positions flip and every piece turns to face the mirrored way.
   const mirrorItems = list => list.map(i => Object.assign({}, i, { x: -Number(i.x), r: normR(4 - (Number(i.r) || 0)) }));
   const HOUSE_KEY = 'bohemia-house-v1';
